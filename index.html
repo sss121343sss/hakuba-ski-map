@@ -2,6 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>五龍＋47 雪道圖</title>
 <meta name="claude:search" content="白馬五龍與 Hakuba47 的互動雪道地圖，滿版地圖加底部卡片。可拖曳和縮放，標出自己的位置，選目的地一步一步導航並避開停駛的纜車，也能搜尋設施、篩選難度、記錄滑過的雪道。">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#6ba6de">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
 :root{color-scheme:light;--ink:#14202b;--sub:#52616e;--line:#e2e8ed;--soft:#eef2f5;--blue:#0b5cbf;--ok:#1f7a3a;--warn:#b45309;--bad:#c92a2a;--ease:cubic-bezier(.2,.8,.2,1)}
@@ -226,7 +227,7 @@ $('pFilter').onclick=()=>{unsel();endNav();cls.remove('card');filterPanel()};
 
 /* ---- 建議路線 ---- */
 const routeView=ms=>fitPts(ROUTE,40,ms);
-function routeInfo(){unsel();endNav();clearFilt();mode='route';show(route,true);card('建議路線','橘線，滑到最遠再回來',[h('button',{className:'big go',style:'margin:0 0 8px',onclick:()=>start(plan('ES','B47','g'),'Escal Plaza','47 山腳')},'一步一步帶我滑'),h('ol',{},...['搭「五龍纜車」到山頂區','沿橘線往右走 R8 進 47，接 R7 一路滑到 47 山腳（全程綠線）','搭「47纜車」上山；回五龍接 C、E 吊椅，再搭五龍纜車下山（建議 14:30 前開始回）'].map(t=>h('li',{},t))),h('div',{className:'sec'},'路上會用到'),h('div',{className:'chips'},...['五龍纜車','R8','R7','47纜車','Line C','Line E'].map(go))]);routeView();pills()}
+function routeInfo(){unsel();endNav();clearFilt();mode='route';show(route,true);card('建議路線','橘線，滑到最遠再回來',[h('button',{className:'big go',style:'margin:0 0 8px',onclick:()=>{start(plan('ES','B47','g'),'Escal Plaza','47 山腳');if(NAV)NAV.goal='B47'}},'一步一步帶我滑'),h('ol',{},...['搭「五龍纜車」到山頂區','沿橘線往右走 R8 進 47，接 R7 一路滑到 47 山腳（全程綠線）','搭「47纜車」上山；回五龍接 C、E 吊椅，再搭五龍纜車下山（建議 14:30 前開始回）'].map(t=>h('li',{},t))),h('div',{className:'sec'},'路上會用到'),h('div',{className:'chips'},...['五龍纜車','R8','R7','47纜車','Line C','Line E'].map(go))]);routeView();pills()}
 
 /* ---- 路網：節點和可以走的方向 ---- */
 const N={ES:['Escal Plaza',330,748],GT:['五龍山頂站',712,212],AB:['Alps 1 下站',817,214],A1T:['Alps 1 上站',575,122],A24B:['Alps 2·4 下站',510,272],A24T:['Alps 2·4 上站',515,135],A3B:['Alps 3 下站',596,277],A3T:['Alps 3 上站',603,161],ET:['Line E 上站',667,137],RG:['47 稜線（Line C 上站）',950,270],MN:['47 山上餐廳',1330,430],ABT:['Line A·B 上站',1240,408],J7:['R5 和 R7 的分岔口',1195,441],J6:['R6 和 R7 的分岔口',1093,487],CB:['Line C 下站',1205,577],B47:['47 山腳',1150,785],T1T:['Toomi 1 上站',428,608]};
@@ -295,8 +296,22 @@ function geoMap(la,lo){if(!GEO)return CAL.length>=3?calMap(la,lo):null;const k=M
  // g 和 m 的點一一對應；纜車多算 20 公尺，滑在纜車下方時優先當作在雪道上
  GEO.forEach(g=>{const r=segNear([0,0],g.g.map(q=>[(q[1]-lo)*k,(q[0]-la)*110950])),w=r[0]+(g.l?20:0);if(b&&w>=b.w)return;const A=g.m[r[1]],B=g.m[r[1]+1];b={w,d:r[0],c:g.c,x:A[0]+(B[0]-A[0])*r[3],y:A[1]+(B[1]-A[1])*r[3]}});return b}
 function paste(v){const m=String(v).match(/(-?\d{1,3}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/);if(!m){tip('看不懂這個座標');return}const r=geoMap(+m[1],+m[2]);if(!r||r.d>300){tip('這個位置不在雪場裡');return}setMe(r.x,r.y)}
-function gps(){if(!navigator.geolocation){askMe('這支手機不支援定位，請在地圖上點');return}tip('定位中…');let first=true;if(watch)navigator.geolocation.clearWatch(watch);
- watch=navigator.geolocation.watchPosition(p=>{const r=geoMap(p.coords.latitude,p.coords.longitude),ok=r&&r.d<=300&&where([r.x,r.y]);if(!ok){if(first){first=false;askMe('你現在不在雪場裡，請在地圖上點')}return}if(first&&NAV){setMe(r.x,r.y,true);focus(r.x,r.y);tip('定位好了')}else setMe(r.x,r.y,!first);first=false},e=>{if(first){first=false;askMe(e.code==1?'沒有定位權限，請在地圖上點':'抓不到 GPS，請在地圖上點')}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+function gps(quietStart){quietStart=quietStart===true;if(!navigator.geolocation){if(quietStart)return;askMe('這支手機不支援定位，請在地圖上點');return}if(!quietStart)tip('定位中…');let first=!quietStart;if(watch)navigator.geolocation.clearWatch(watch);
+ watch=navigator.geolocation.watchPosition(p=>{const r=geoMap(p.coords.latitude,p.coords.longitude),ok=r&&r.d<=300&&where([r.x,r.y]);if(!ok){if(first){first=false;askMe('你現在不在雪場裡，請在地圖上點')}return}if(r&&p.coords.accuracy<60)setTimeout(()=>navTrack(p.coords.latitude,p.coords.longitude));if(first&&NAV){setMe(r.x,r.y,true);focus(r.x,r.y);tip('定位好了')}else setMe(r.x,r.y,!first);first=false},e=>{if(!first&&NAV&&NAV.i>=0&&!NAV.lost){NAV.lost=true;tip('收不到定位，請手動按「下一步」')}if(first){first=false;askMe(e.code==1?'沒有定位權限，請在地圖上點':'抓不到 GPS，請在地圖上點')}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+
+// 真實距離（公尺）：到某條線、到某個節點
+const geoM=(la,lo,q)=>Math.hypot((q[1]-lo)*Math.cos(la*Math.PI/180)*111320,(q[0]-la)*110950);
+function lineM(la,lo,c){const k=Math.cos(la*Math.PI/180)*111320,G_=GEO.filter(g=>g.c==c);return G_.length?Math.min(...G_.map(g=>segNear([0,0],g.g.map(q=>[(q[1]-lo)*k,(q[0]-la)*110950]))[0])):null}
+const NG={};if(GEO)for(const n in N){let b=[25];GEO.forEach(g=>g.m.forEach((m,i)=>{const d=Math.hypot(m[0]-N[n][1],m[1]-N[n][2]);if(d<b[0])b=[d,g.g[i]]}));if(b[1])NG[n]=b[1]}
+// 導航自動換步：連續兩次定位都符合才動作，避免 GPS 飄移
+function navTrack(la,lo){const v=NAV;if(!v||v.i<0||!GEO)return;v.lost=false;const e=v.S[v.i],lg=e.lift&&GEO.find(g=>g.c==e.c&&g.l),end=lg?lg.g[e.down?0:1]:NG[e.b],hit=(k,on,n)=>{v[k]=on?(v[k]||0)+1:0;return v[k]>=n},reset=()=>{v.cA=v.cJ=v.cO=0},buzz=q=>{try{navigator.vibrate&&navigator.vibrate(q)}catch(_){}};
+ if(e.bus)return;
+ if(hit('cA',end&&geoM(la,lo,end)<(e.lift?60:50),2)){reset();buzz(200);const last=v.i==v.S.length-1;stepDone(e);if(!last)tip('到 '+N[e.b][0]+' 了，換下一步');navStep(v.i+1);return}
+ const here=lineM(la,lo,e.c);if(here==null)return;
+ let j=-1;if(here>120)for(let i=v.i+1;i<v.S.length;i++){const d=v.S[i].bus?null:lineM(la,lo,v.S[i].c);if(d!=null&&d<40){j=i;break}}
+ if(hit('cJ',j>0,2)){reset();buzz(200);tip('已經跳到第 '+(j+1)+' 步');navStep(j);return}
+ const off=here>120&&j<0;if(!off)v.off=false;if(hit('cO',off&&!v.off,3)){reset();v.off=true;buzz([200,100,200]);full();mode='nav';card('好像走錯了','離 '+nm(e.c)+' 大約 '+Math.round(here/10)*10+' 公尺',[h('button',{className:'big go',onclick:()=>v.goal?goTo(v.goal):navMenu()},'從這裡重新排路線'),h('button',{className:'big c',onclick:()=>navStep(v.i)},'照原本的路線走')]);pills()}}
+const stepDone=e=>{if(!e.lift&&!e.bus&&!e.logged){e.logged=true;markDone(e.c,1,true)}};
 
 /* ---- 導航 ---- */
 let NAV=null;
@@ -307,7 +322,7 @@ function goTo(g,w){w=w||fresh();if(!w){navMenu(g);tip('先選你從哪裡出發'
  const T=goalOf(g);let lv=LV,p=plan(w.n,T.n,lv);if(!p&&lv=='g'){p=plan(w.n,T.n,'r');if(p)lv='r'}
  if(p&&T.run){const e=E.filter(e=>e.c==T.run&&e.a==p.to).sort((a,b)=>b.L-a.L)[0];for(let q=e;q;q=E.find(k=>k.c==q.c&&k.a==q.b&&!k.lift))p.S.push(q)}
  if(!p&&g=='ES'){const q=plan(w.n,'B47',LV)||plan(w.n,'B47','r');if(q){q.S.push({bus:1,c:'',a:'B47',b:'ES',lv:'',P:[[1140,832],[820,890],[560,885],[420,803],[294,775]]});p=q}}
- start(p,w.t,T.t,g=='ES',w.pre,lv!=LV)}
+ start(p,w.t,T.t,g=='ES',w.pre,lv!=LV);if(NAV)NAV.goal=g}
 function start(p,from,to,home,pre,harder){unsel();clearFilt();endNav();show(route,false);
  if(!p){mode='navmenu';card('找不到路線',from+' 到 '+to,[h('p',{},'照目前開放的纜車和難度設定，到不了那裡。可以放寬難度，或問雪場人員。'),h('div',{className:'two'},h('button',{className:'big',onclick:()=>navMenu()},'換條件'),h('button',{className:'big c',onclick:()=>$('pHelp').click()},'求救電話'))]);pills();return}
  const S=merge([...(pre?[pre]:[]),...p.S]);NAV={S,from,to,home:!!home,i:-1,harder,codes:new Set(S.map(e=>e.c))};drawNav();navShow(NAV);navFit()}
@@ -320,14 +335,14 @@ function navShow(v,k='half'){mode='nav';full();if(!v.S.length){const t=v.to;endN
  const K=[],e=lastCall(v.S),n=jst().m,bar=(c,t,z)=>K.push(h('div',{className:'st',style:'background:'+c},h('b',{},t),h('span',{},z)));
  if(v.S.some(q=>q.bus))bar('#b45309','改搭接駁車','纜車接不上，先滑到 47 山腳');else if(e){const r=e[0].b-n;planning()||r<=0?bar('#0b5cbf',e[0].B+' 前搭到',nm(e[1])+' 最早收班'):bar(r<=60?'#b45309':'#1f7a3a','剩 '+dur(r),nm(e[1])+' '+e[0].B+' 最早收班')}
  if(v.harder)K.push(h('p',{},'只走初級到不了，這條會經過中級雪道。'));
- K.push(h('button',{className:'big go',onclick:()=>navStep(0)},'開始，一步一步帶我走'));
+ K.push(h('button',{className:'big go',onclick:()=>{navStep(0);if(HOST&&GEO&&!watch)gps(true)}},'開始，一步一步帶我走'));
  K.push(h('ol',{className:'steps'},...v.S.map((s,i)=>{const u=h('u',{},String(i+1));u.style.background=s.bus?'#2b7fc4':s.lift?'#7b2cbf':RC[s.lv]||'#0b63ce';return h('li',{},u,h('div',{},h('b',{},say(s)),h('small',{},memo(s))))})));
  K.push(h('p',{className:'note'},'路線依雪道圖和官網 '+UPD+' 的狀態排的，以現場標示和封閉繩為準。'));
  card(v.to,'從 '+v.from+'，共 '+v.S.length+' 步',K,k);pills()}
 function navStep(i,k='half',fit_=true){const v=NAV;full();if(i>=v.S.length){const t=v.to,d=[...new Set(v.S.filter(e=>!e.lift&&!e.bus).map(e=>nm(e.c)))];endNav();mode='nav';card('到了',t,[d.length?h('p',{},'滑過 '+d.join('、')+'，已經幫你打勾。'):null,h('button',{className:'big c',onclick:()=>$('x').click()},'完成')].filter(Boolean));pills();return}
  mode='nav';v.i=i;const e=v.S[i],nx=v.S[i+1],st=e.lift?status(D[by(e.c)]):null,w=h('i');w.style.width=(i+1)/v.S.length*100+'%';drawNav();tidy();
- card(say(e),'第 '+(i+1)+'／'+v.S.length+' 步',[h('div',{className:'bar'},w),h('div',{className:'two',style:'margin:0 0 10px'},h('button',{className:'big c',onclick:()=>{if(i)navStep(i-1);else{v.i=-1;drawNav();navShow(v);navFit()}}},i?'上一步':'看全部'),h('button',{className:'big go',onclick:()=>{if(!e.lift&&!e.bus&&!e.logged){e.logged=true;markDone(e.c,1,true)}if(!watch){const p=e.P[e.P.length-1];ME={x:p[0],y:p[1],t:Date.now()};store.set('me',ME);show(meDot,true)}navStep(i+1)}},nx?'下一步':'到了')),
-  st?h('div',{className:'st',style:'background:'+st.c},h('b',{},st.t),h('span',{},st.x)):memo(e)?h('p',{},memo(e)):null,h('p',{className:'note'},nx?'下一步：'+say(nx):'這是最後一步')].filter(Boolean),k);pills();if(fit_)navFit()}
+ card(say(e),'第 '+(i+1)+'／'+v.S.length+' 步',[h('div',{className:'bar'},w),h('div',{className:'two',style:'margin:0 0 10px'},h('button',{className:'big c',onclick:()=>{if(i)navStep(i-1);else{v.i=-1;drawNav();navShow(v);navFit()}}},i?'上一步':'看全部'),h('button',{className:'big go',onclick:()=>{stepDone(e);if(!watch){const p=e.P[e.P.length-1];ME={x:p[0],y:p[1],t:Date.now()};store.set('me',ME);show(meDot,true)}navStep(i+1)}},nx?'下一步':'到了')),
+  st?h('div',{className:'st',style:'background:'+st.c},h('b',{},st.t),h('span',{},st.x)):memo(e)?h('p',{},memo(e)):null,h('p',{className:'note'},nx?'下一步：'+say(nx):'這是最後一步'),HOST&&GEO?h('p',{className:'note'},'到站會自動換步，螢幕要開著。沒換的話就自己按「下一步」。'):null].filter(Boolean),k);pills();if(fit_)navFit()}
 function navMenu(to){unsel();endNav();mode='navmenu';full();const w=fresh(),opt=(v,t)=>h('option',{value:v},t),F=h('select',{id:'navFrom'},w?opt('me','我的位置（'+w.t+'）'):null,...['ES','GT','A1T','RG','MN','J7','CB','B47','T1T'].map(n=>opt(n,N[n][0]))),
  grp=(t,...o)=>h('optgroup',{label:t},...o),T=h('select',{id:'navTo'},grp('地點',opt('ES','Escal Plaza'),opt('GT','五龍山頂站、餐廳'),opt('MN','47 山上餐廳'),opt('B47','47 山腳')),grp('找最近的',opt('wc','最近的廁所'),opt('food','最近的餐廳')),grp('想滑的雪道',...[...new Set(E.filter(e=>!e.lift&&D[by(e.c)].s=='open').map(e=>e.c))].map(c=>opt('run:'+c,nm(c)+'（'+(D[by(c)].lv||'')+'）'))));
  T.value=to||(w?'ES':'MN');const keys=Object.keys(LVN),lv=h('div',{className:'tog'},...keys.map(k=>toggle(LVN[k],LC[k],LV==k,()=>{LV=k;store.set('lv',k);[...lv.children].forEach((b,i)=>b.classList.toggle('on',keys[i]==k))})));
@@ -390,7 +405,7 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-function clock(){const p=phase();$('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查');$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
+function clock(){const p=phase();$('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
 setInterval(clock,30000);
 
 /* ---- 版面 ---- */
@@ -404,5 +419,6 @@ $('bFull').onclick=async()=>{FULL=!FULL;if(FULL){cls.remove('card');closeSearch(
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&WASFS)FULL=false;WASFS=!!document.fullscreenElement;layout()});
 addEventListener('resize',layout);
 size();basemap();show(route,false);filt();{const m=store.get('me');if(m&&Date.now()-m.t<36e5){ME=m;show(meDot,true)}}doneMarks();base('peek');clock();layout();
+if(HOST&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(!store.get('off')){store.set('off',1);tip('已存進手機，沒訊號也能打開')}}).catch(()=>{});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{BOX.length=0;tidy()});
 </script></body></html>
