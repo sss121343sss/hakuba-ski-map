@@ -379,7 +379,7 @@ const ALIAS={餐廳:'餐廳吃飯食物午餐food restaurant',廁所:'廁所洗�
 const IDX=D.map(d=>norm([d.code,nm(d),d.n,d.zh,d.lv||'',d.k=='lift'?'纜車吊椅lift':'',d.k=='run'?'雪道':'',...(FAC[d.code]||[]).map(t=>ALIAS[t]||t)].join('|')).replace('route','r')+(d.code=='R2·3'?'|r2|r3':d.code=='R5·6'?'|r5|r6':d.code=='Line A·B'?'|linea|lineb':d.code=='Alps 2·4'?'|alps2|alps4':''));
 function results(){const q=norm($('q').value).replace('route','r').replace('ルート','r').replace(/路線(?=\d)/,'r'),R=$('res');$('qx').hidden=false;
  if(!q){const set=(t,k)=>[h('h3',{},t),...D.map((d,i)=>[d,i]).filter(z=>z[0].k==k).sort((a,b)=>(a[0].s=='closed')-(b[0].s=='closed')).map(z=>row(z[1]))];
-  R.replaceChildren(h('div',{className:'quick'},...['廁所','餐廳','置物櫃','救護站','雪具租借'].map(t=>h('button',{onclick:()=>{$('q').value=t;results()}},t))),...set('纜車','lift'),...set('雪道','run'),...set('地點','place'),...set('上課與接人','class'),...set('區域','zone'));R.scrollTop=0;return}
+  R.replaceChildren(h('div',{className:'quick'},...['廁所','餐廳','置物櫃','救護站','雪具租借'].map(t=>h('button',{onclick:()=>{$('q').value=t;results()}},t))),...set('纜車','lift'),...set('雪道','run'),...set('地點','place'),...(D.some(d=>d.k=='class')?set('上課與接人','class'):[]),...set('區域','zone'));R.scrollTop=0;return}
  const hit=IDX.map((t,i)=>{const p=t.indexOf(q),c=norm(D[i].code);return p<0?null:[c==q?0:c.startsWith(q)?1:2+(D[i].s=='closed'?1:0),i]}).filter(Boolean).sort((a,b)=>a[0]-b[0]);
  R.replaceChildren(...(hit.length?hit.map(z=>{const f=(FAC[D[z[1]].code]||[]).filter(t=>norm(ALIAS[t]||t).includes(q));return row(z[1],f.length?D[z[1]].zh+'　有'+f.join('、'):'')}):[h('p',{},'找不到「'+$('q').value+'」。試試牌子上的代號，例如 R7、Line C、Alps 1。')]));R.scrollTop=0}
 function openSearch(){top_.classList.add('search');results()}
