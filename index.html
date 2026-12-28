@@ -180,7 +180,7 @@ const zb=f=>{TOUCHED=true;FOL&&ME?zoomAt(f,ME.x*s+x,ME.y*s+y,260):zoomAt(f,W/2,H
 /* ---- 底部卡片 ---- */
 let shown=90,state='peek',mode='';
 const headH=()=>$('grab').offsetHeight||84,maxH=()=>sheet.offsetHeight||H*.88;
-function levels(){const c=headH()+body.scrollHeight0,half=Math.min(c,cls.contains('land')?maxH():H*.46);const m=body.querySelector('[data-mini]'),mini=m?Math.min(half,headH()+m.offsetTop-body.offsetTop+m.offsetHeight+14):half;return{peek:headH(),mini:Math.max(mini,headH()),half:Math.max(half,headH()),full:Math.max(headH(),Math.min(c,maxH()))}}
+function levels(){const c=headH()+body.scrollHeight0,half=Math.min(c,cls.contains('land')?maxH():H*.46);const m=body.querySelector('[data-mini]'),mini=m?Math.min(half,headH()+m.offsetTop-(m.offsetParent==body?0:body.offsetTop)+m.offsetHeight+14):half;return{peek:headH(),mini:Math.max(mini,headH()),half:Math.max(half,headH()),full:Math.max(headH(),Math.min(c,maxH()))}}
 function place(v,drag){shown=v;$('tools').classList.toggle('up',v>H*.3&&!cls.contains('land'));sheet.classList.toggle('drag',!!drag);$('tools').classList.toggle('drag',!!drag);sheet.style.transform=`translateY(${maxH()-v}px)`;
  const hidden=cls.contains('full')&&!cls.contains('card')||cls.contains('land');$('tools').style.transform=`translateY(${-(hidden?12:Math.min(v,H*.5)+12)}px)`}
 function measure(){body.style.height='auto';body.scrollHeight0=body.scrollHeight}
@@ -275,7 +275,9 @@ function where(p){let bn=[1e9],be=[1e9];for(const n in N){const d=Math.hypot(p[0
  return bn[0]<170?{n:bn[1],t:N[bn[1]][0]+'附近'}:null}
 function setMe(X,Y){if(!where([X,Y])){tip('這裡不在雪道範圍，再點一次');askMe();return}
  ME={x:X,y:Y,t:Date.now()};MAN=true;WANT=0;PICK=false;store.set('me',{x:X,y:Y,t:ME.t});show(meDot,true);placeMe();meCard()}
-const fresh=()=>ME&&Date.now()-ME.t<36e5?where([ME.x,ME.y]):null;
+// GPS 對到某條雪道，但旁邊的站和那條雪道不相接時，以雪道為準（例如 R8 經過 Alps 1 下站旁邊）
+function fresh(){if(!ME||Date.now()-ME.t>=36e5)return null;const w=where([ME.x,ME.y]),m=ME.m,g=w&&!w.pre&&ME.acc!=null&&m&&GEO&&GEO[m.gi];if(!g||g.l||m.d>40)return w;const L=E.filter(e=>e.c==g.c&&!e.lift);if(!L.length||L.some(e=>e.a==w.n||e.b==w.n))return w;
+ const[,e,r]=L.map(e=>{const r=segNear([ME.x,ME.y],e.P);return[r[0],e,r]}).sort((a,b)=>a[0]-b[0])[0];return{n:e.b,t:nm(e.c)+' 中途',pre:{...e,P:[r[2],...e.P.slice(r[1]+1)],keep:true}}}
 const full=()=>{if(cls.contains('full'))cls.add('card')};
 const mini=e=>{e.dataset.mini=1;return e};
 function meCard(k='mini'){const w=fresh();if(!w){askMe();return}unsel();endNav();mode='me';full();
@@ -350,11 +352,11 @@ let p0live=false;const mTxt=d=>d>=1000?(d/1000).toFixed(1)+' 公里':Math.max(10
 // 從現在的位置沿著同一條雪道或纜車，到某個節點還有幾公尺；不在那條線上就回傳 null
 function along(c,q,down){const m=ME&&ME.m;if(!m||!GEO||ME.acc==null||!q||m.d>60)return null;let gi=m.gi;if(GEO[gi].c!=c)return null;const d2=(a,b)=>geoM(a[0],a[1],b),pt=(G,i,f)=>{const A=G[i],B=G[i+1];return[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f]};
  let G=GEO[gi].g,i=m.i,cur=pt(G,i,m.f),sum=0;if(GEO[gi].l)return d2(cur,q);
- for(let n=0;n<6;n++){const k=klo(q[0]),r=segNear([0,0],G.map(z=>[(z[1]-q[1])*k,(z[0]-q[0])*KLA]));if(r[0]<30&&(r[1]>i||r[1]==i&&(n||r[3]>=m.f))){if(r[1]==i)return sum+d2(cur,pt(G,r[1],r[3]));sum+=d2(cur,G[i+1]);for(let j=i+1;j<r[1];j++)sum+=d2(G[j],G[j+1]);return sum+d2(G[r[1]],pt(G,r[1],r[3]))}
+ for(let n=0;n<6;n++){const k=klo(q[0]),r=segNear([0,0],G.map(z=>[(z[1]-q[1])*k,(z[0]-q[0])*KLA]));if(r[0]<130&&(r[1]>i||r[1]==i&&(n||r[3]>=m.f))){if(r[1]==i)return sum+d2(cur,pt(G,r[1],r[3]));sum+=d2(cur,G[i+1]);for(let j=i+1;j<r[1];j++)sum+=d2(G[j],G[j+1]);return sum+d2(G[r[1]],pt(G,r[1],r[3]))}
   sum+=d2(cur,G[i+1]);for(let j=i+1;j<G.length-1;j++)sum+=d2(G[j],G[j+1]);const e=G[G.length-1],nx=GEO.findIndex((g,j)=>j!=gi&&g.c==c&&!g.l&&d2(e,g.g[0])<40);if(nx<0)return null;gi=nx;G=GEO[nx].g;i=0;cur=G[0]}return null}
 const legM=e=>{if(e.lift){const g=GEO.find(g=>g.c==e.c&&g.l);return g?along(e.c,g.g[e.down?0:1]):null}return along(e.c,NG[e.b])};
 // 定位卡片的第二行：往下會到哪裡
-function accT(){if(ME&&ME.acc>25)return'誤差約 '+Math.round(ME.acc/10)*10+' 公尺，會慢慢變準';const w=ME&&where([ME.x,ME.y]);if(!w)return'要去哪裡？';
+function accT(){if(ME&&ME.acc>25)return'誤差約 '+Math.round(ME.acc/10)*10+' 公尺，會慢慢變準';const w=fresh();if(!w)return'要去哪裡？';
  if(w.pre){const m=GEO?legM(w.pre):null;return(w.pre.lift?'上站是 ':'往下會到 ')+N[w.pre.b][0]+(m!=null&&!w.pre.lift?'，還有 '+mTxt(m):'')}
  const r=[...new Set(E.filter(e=>e.a==w.n&&!e.lift&&LVR[e.lv]<=LVR[LV]&&usable(e)).map(e=>nm(e.c)))];return r.length?'這裡可以滑 '+r.join('、'):'要去哪裡？'}
 function onFix(p,saved){const c=p.coords,t=saved===true?Math.min(Date.now(),p.timestamp||0):Date.now();if(FAKE&&!p.fake)return;if(LF&&t<=LF.t)return; // 連續定位用收到的時間，不怕手機時鐘和 GPS 時間有落差
@@ -367,7 +369,7 @@ function onFix(p,saved){const c=p.coords,t=saved===true?Math.min(Date.now(),p.ti
  gpsMe(r,f.acc);
  if(WANT){WANT=0;if(NAV){focus(ME.x,ME.y,true);tip('地圖會跟著你走')}else meCard()}
  else if(mode=='nav'&&NAV&&NAV.i>=0&&!NAV.off){const S=navSub();if($('sub').textContent!=S)$('sub').textContent=S}
- else if(mode=='me'){const T='你在 '+w.t,S=accT();if($('ttl').textContent!=T)$('ttl').textContent=T;if($('sub').textContent!=S)$('sub').textContent=S}}
+ else if(mode=='me'){const T='你在 '+(fresh()||w).t,S=accT();if($('ttl').textContent!=T)$('ttl').textContent=T;if($('sub').textContent!=S)$('sub').textContent=S}}
 function onErr(e){if(NAV&&NAV.i>=0&&!NAV.lost){NAV.lost=true;tip('收不到定位，請手動按「下一步」')}if(WANT&&e.code==1){WANT=0;askMe('沒有定位權限，請在地圖上點')}}
 const HI={enableHighAccuracy:true,maximumAge:1000,timeout:20000};
 function gps(q){q=q===true;const g=navigator.geolocation;if(!g){if(!q)askMe('這支手機不支援定位，請在地圖上點');return}
@@ -404,10 +406,12 @@ function paste(v){const m=String(v).match(/(-?\d{1,3}\.\d+)\s*[,，\s]\s*(-?\d{1
 const geoM=(la,lo,q)=>Math.hypot((q[1]-lo)*Math.cos(la*Math.PI/180)*111320,(q[0]-la)*110950);
 function lineM(la,lo,c){const k=Math.cos(la*Math.PI/180)*111320,G_=GEO.filter(g=>g.c==c);return G_.length?Math.min(...G_.map(g=>segNear([0,0],g.g.map(q=>[(q[1]-lo)*k,(q[0]-la)*110950]))[0])):null}
 const NG={};if(GEO)for(const n in N){let b=[25];GEO.forEach(g=>g.m.forEach((m,i)=>{const d=Math.hypot(m[0]-N[n][1],m[1]-N[n][2]);if(d<b[0])b=[d,g.g[i]]}));if(b[1])NG[n]=b[1]}
+// 同一個站在真實位置上可能有好幾個點（例如 47 稜線：Line C 上站、Line E 下站、R8 的路口），到任何一個都算到
+const NGA={};if(GEO)for(const n in NG)NGA[n]=[NG[n],...GEO.flatMap(g=>[0,g.m.length-1].filter(i=>Math.hypot(g.m[i][0]-N[n][1],g.m[i][1]-N[n][2])<25).map(i=>g.g[i]))];
 // 導航自動換步：連續兩次定位都符合才動作，避免 GPS 飄移
 function navTrack(la,lo){const v=NAV;if(!v||v.i<0||!GEO)return;v.lost=false;const e=v.S[v.i],lg=e.lift&&GEO.find(g=>g.c==e.c&&g.l),end=lg?lg.g[e.down?0:1]:NG[e.b],hit=(k,on,n)=>{v[k]=on?(v[k]||0)+1:0;return v[k]>=n},reset=()=>{v.cA=v.cJ=v.cO=0},buzz=q=>{try{navigator.vibrate&&navigator.vibrate(q)}catch(_){}};
  if(e.bus)return;
- if(hit('cA',end&&geoM(la,lo,end)<(e.lift?60:50),2)){reset();buzz(200);const last=v.i==v.S.length-1;stepDone(e);if(!last)tip('到 '+N[e.b][0]+' 了，換下一步');navStep(v.i+1);return}
+ if(hit('cA',end&&(e.lift?geoM(la,lo,end)<60:NGA[e.b].some(q=>geoM(la,lo,q)<50)),2)){reset();buzz(200);const last=v.i==v.S.length-1;stepDone(e);if(!last)tip('到 '+N[e.b][0]+' 了，換下一步');navStep(v.i+1);return}
  const here=lineM(la,lo,e.c);if(here==null)return;
  let j=-1;if(here>120)for(let i=v.i+1;i<v.S.length;i++){const d=v.S[i].bus?null:lineM(la,lo,v.S[i].c);if(d!=null&&d<40){j=i;break}}
  if(hit('cJ',j>0,2)){reset();buzz(200);tip('已經跳到第 '+(j+1)+' 步');navStep(j);return}
@@ -508,7 +512,7 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-const VER=5;
+const VER=6;
 function clock(){const p=phase();$('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST?'　版本 '+VER:'')+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
 setInterval(clock,30000);
 
