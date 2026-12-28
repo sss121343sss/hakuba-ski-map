@@ -536,6 +536,7 @@ function logCard(){unsel();endNav();mode='log';const L=LOG(),K=[];Object.keys(L)
 function phase(){const{m,md,tm}=jst(),Q=D.filter(d=>d.k=='lift'),op=Q.filter(d=>d.s=='open').length,wx=q=>(WX.find(w=>w[0]==q)||[])[1];
  const c=D.find(d=>d.k=='class'),cm=c&&(c.i||'').match(/(\d+\/\d+) (\d+):(\d+) 到 (\d+):(\d+)/),z=cm&&cm[1]==md?cm[4]*60+ +cm[5]:0;
  if(z&&m>=z-75&&m<z+10)return{t:cm[4]+':'+cm[5]+' 下課，該回去接人了',b:(m<z?'還有 '+dur(z-m):'已經下課')+'，地點 Escal Plaza',warn:z-m<40,home:1};
+ if(HOST&&m>=480){const i=meetInfo();if(i)return{t:i.t,b:i.s||'',warn:i.c?1:0,home:1}}
  if(m<480)return{t:'今天開放 '+op+'／'+Q.length+' 條纜車',b:wx(md)||'纜車 8:00 起陸續開'};
  if(m<530)return{t:'纜車陸續開放中',b:'Line C 和 Line E 比較晚開'};
  if(m<870)return{t:'離回程還有 '+dur(870-m),b:'建議 14:30 開始往回走'};
@@ -587,7 +588,7 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-const VER=11;
+const VER=12;
 $('clock').onclick=()=>{if(HOST)meetCard()};
 function clock(){const p=phase();if(HOST){const i=meetInfo(),off=navigator.onLine===false?'　離線':'';$('clock').replaceChildren(h('span',{className:'m'},jst().hm+'　'+(i?i.t:'設幾點要到 Escal')),h('small',{},(i&&i.s?i.s:'官網 '+UPD+' 查　版本 '+VER)+off));$('clock').className=i?i.c:p.warn?'warn':'';meetAlert();if(mode=='today')today('',true);if(NAV&&NAV.i>=0&&mode=='nav'&&!NAV.off){$('ttl').textContent=navTtl();$('sub').textContent=navSub();hud()}return}
  $('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST?'　版本 '+VER:'')+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
