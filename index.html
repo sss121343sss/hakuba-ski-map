@@ -114,7 +114,7 @@ let tipT=0;const tip=(m,ms=3000)=>{$('tip').textContent=m;$('tip').classList.add
 let ME=null,LF=null,COMP=null,LINE=null,NAV=null,WL=null,watch=null,FAKE=false,CON=0,CLK=-1,OUT=false,DENY=false,ROUGH=0,SC='now',CAL=[],ROTN=0,AOFF=true,mraf=0,NM_=null,LASTRUN=null,FAR=0;
 const ROT=false,HOSTED=HOST;
 // 天氣：每天更新這兩行
-const WX=[['12/28','有雨，降水機率 100%，2°C 到 -7°C'],['12/29','下雪，降水機率 100%，2°C 到 -3°C，能見度可能不好'],['12/30','下雪，降水機率 100%，1°C 到 -8°C']],WXAT='五龍官網 12/28 15:07';
+const WX=[['12/28','有雨，降水機率 100%，2°C 到 -7°C'],['12/29','下雪，降水機率 100%，2°C 到 -3°C，能見度可能不好','今天下雪，能見度可能不好'],['12/30','下雪，降水機率 100%，1°C 到 -8°C']],WXAT='五龍官網 12/28 15:07';
 const h=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p||{});e.append(...k.filter(v=>v!=null));return e};
 const el=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
 D.push({k:'place',code:'飯森基地',n:'Iimori Base Center',zh:'飯森山腳中心',s:'open',i:'飯森雪道目前封閉，設施有沒有開請看現場。',c:[645,818],a:[650,845]},
@@ -313,7 +313,9 @@ function turn(a,b){if(!GEO||!a||!b||a.lift||b.lift||a.bus||b.bus)return null;if(
 // ---- 從這個點可以怎麼走 ----
 const preMin=p=>p?stepMin(p,p.keep&&live()?legM(p):null):0;
 function options(n,from,dl=0){const n2=from&&/超級|大獎賽/.test(from.c)?{A24B:'A3B',A3B:'A24B'}[n]:null,L=E.filter(e=>(e.a==n||n2&&e.a==n2&&e.lift)&&usable(e,dl)&&!(from&&from.lift&&e.lift&&e.c==from.c)&&!(from&&e.b==from.a&&e.c==from.c));
- const seen=new Set(),R=L.filter(e=>{const k=sign(e);return!seen.has(k)&&seen.add(k)}),w=e=>e.lift?(e.down?6:2.5):LVR[e.lv]+(/高手/.test(care(e))?1:0)+(from&&from.c==e.c?-1:0);return R.sort((a,b)=>w(a)-w(b))}
+ const seen=new Set(),R=L.filter(e=>{const k=sign(e);return!seen.has(k)&&seen.add(k)}),w=e=>e.lift?(e.down?6:2.5):LVR[e.lv]+(/高手/.test(care(e))?1:0);return R.sort((a,b)=>w(a)-w(b))}
+// 出發前看得到就好：雪況是不是今天的、今天天氣要小心什麼
+const dayNote=()=>{const d=jst().md,w=WX.find(q=>q[0]==d);return[w&&w[2],UPD.split(' ')[0]!=d?'雪況是 '+UPD.split(' ')[0]+' 的，今天的還沒更新':''].filter(Boolean).join('。')};
 const optMin=e=>Math.max(1,Math.ceil(stepMin(e,null)));
 
 // ---- 最晚幾點往回走：有約看約的時間，沒約看纜車收班 ----
@@ -343,22 +345,28 @@ function canDo(){const w=fresh();if(!w)return[];const R=[];for(const d of D){if(
 
 // ---- 現在是什麼情況 ----
 // 在同一條纜車上，累計往上或往下移動超過 60 公尺才算方向：1 往上、-1 往下、0 還不知道
-let LH={gi:-1,f:0,d:0};function liftDir(m){const g=GEO[m.gi];if(!g.l||m.d>35){return}if(LH.gi!=m.gi)LH={gi:m.gi,f:m.f,d:0};const L=geoM(g.g[0][0],g.g[0][1],g.g[1]),k=(m.f-LH.f)*L;if(k>60)LH={gi:m.gi,f:m.f,d:1};else if(k<-60)LH={gi:m.gi,f:m.f,d:-1};else if(LH.d>0&&k>0||LH.d<0&&k<0)LH.f=m.f}
+let LH={gi:-1,f:0,d:0};function liftDir(m){const g=GEO[m.gi];if(!g.l||m.d>35){return}if(LH.gi!=m.gi&&LH.gi>=0&&GEO[LH.gi].c==g.c)LH={...LH,gi:m.gi,f:m.f};if(LH.gi!=m.gi)LH={gi:m.gi,f:m.f,d:0,f0:m.f};const L=geoM(g.g[0][0],g.g[0][1],g.g[1]),k=(m.f-LH.f)*L;if(k>60)LH={gi:m.gi,f:m.f,d:1,f0:LH.f0};else if(k<-60)LH={gi:m.gi,f:m.f,d:-1,f0:LH.f0};else if(LH.d>0&&k>0||LH.d<0&&k<0)LH.f=m.f}
 const LDIR=m=>LH.gi==m.gi?LH.d:0;
 // 坐在纜車上經過別的站旁邊時，以纜車為準；往下坐時看行進方向
 const fresh_=fresh,LE={};let FC={k:null,v:null};
 const lineE=c=>LE[c]||(LE[c]=E.filter(e=>e.c==c));
-fresh=function(){const m=ME&&ME.m;if(!m||ME.acc==null||!live()||!LF||m.d>70)return fresh_();if(FC.k===ME)return FC.v;FC={k:ME,v:onLine(m)||fresh_()};return FC.v};
+fresh=function(){const m=ME&&ME.m;if(!m||ME.acc==null||!live()||!LF||m.d>70)return fresh_();if(FC.k===ME)return FC.v;FC={k:ME,v:settle(onLine(m)||fresh_())};return FC.v};
+// 畫面上的地點要連續幾次定位都一樣才換，免得名字跳來跳去；真的離開了就馬上換
+let ST=null,PD=null;const ATN=()=>ST&&!ST.w.pre&&Date.now()-ST.t<12000?ST.w.n:'';
+function settle(w){if(!w||!LF)return w;const n=Date.now(),k=w.n+'|'+(w.pre?w.pre.c:'');if(ST&&n-ST.t<12000&&ST.k!=k){const p=ST.w.pre,far=p?(lineM(LF.la,LF.lo,p.c)??0)>60:!(NGA[ST.w.n]||[]).some(q=>geoM(LF.la,LF.lo,q)<130);PD=PD?{k,c:PD.k==k?PD.c+1:1,f:PD.f}:{k,c:1,f:n};if(!far&&n-PD.f<3000&&PD.c<(w.pre?w.pre.lift||lvS(w.pre)=='k'||w.pre.c=='R1'?3:1:2)){ST.t=n;return ST.w}}ST={w,k,t:n};PD=null;return w}
 function onLine(m){const g=GEO[m.gi],c=g.c,L=lineE(c);if(!L.length)return null;const at=n=>({n,t:N[n][0]});
- if(g.l){const up=L.find(e=>!e.down),dn=L.find(e=>e.down);if(!up)return null;if(m.f<.06)return at(up.a);if(m.f>.95)return at(up.b);const D_=LDIR(m)<0&&dn,e=D_?dn:up,P=D_?[...g.m].reverse():g.m;return{n:e.b,t:nm(c),pre:{...e,P:[[ME.x,ME.y],P[P.length-1]],keep:true}}}
+ if(g.l){const up=L.find(e=>!e.down),dn=L.find(e=>e.down);if(!up)return null;const AN=ATN(),L_=GX[m.gi].L;if(m.f<.06||AN==up.a&&m.f*L_<60)return at(up.a);if(m.f>.95||AN==up.b&&(1-m.f)*L_<110){if(!dn)LH={gi:m.gi,f:m.f,d:0,f0:m.f};return at(up.b)}
+  // 吊椅只能從下面搭：一開始就對在上半段、又沒有往上走，是在上站附近滑
+  if(!dn&&LH.gi==m.gi&&(LH.d<0||!LH.d&&LH.f0>.5)){if((1-m.f)*L_<220)return at(up.b);if(m.f*L_<220)return at(up.a)}const D_=LDIR(m)<0&&dn,e=D_?dn:up,P=D_?[...g.m].reverse():g.m;return{n:e.b,t:nm(c),pre:{...e,P:[[ME.x,ME.y],P[P.length-1]],keep:true}}}
  // 站在岔口或纜車站旁邊（真實距離夠近）就算在那個點，不要硬說你在某條雪道上
- const lim=LF.mv?40:75;let b=null;for(const n in NGA){if(!L.some(e=>e.a==n||e.b==n)||E.filter(e=>e.a==n&&usable(e)).length<2)continue;for(const q of NGA[n]){const d=geoM(LF.la,LF.lo,q);if(d<lim&&(!b||d<b[0]))b=[d,n]}}if(b)return at(b[1]);
+ const AN=ATN(),lim0=LF.mv?40:75;let b=null;for(const n in NGA){const lim=lim0+(AN==n?35:0);if(!L.some(e=>e.a==n||e.b==n)||E.filter(e=>e.a==n&&usable(e)).length<2)continue;for(const q of NGA[n]){const d=geoM(LF.la,LF.lo,q);if(d<lim&&(!b||d<b[0]))b=[d,n]}}if(b)return at(b[1]);
  const[,e,r]=L.map(e=>{const r=segNear([ME.x,ME.y],e.P);return[r[0]+(NAV&&NAV.S[NAV.i]&&NAV.S[NAV.i].b==e.b?-6:0),e,r]}).sort((a,b)=>a[0]-b[0])[0],pre={...e,P:[r[2],...e.P.slice(r[1]+1)],keep:true},a=legM(pre);if(a!=null&&a<(LF.mv?35:50))return at(e.b);return{n:e.b,t:nm(c)+' 中途',pre}}
+let OFFN=0,SKK='';
 function see(){const lv=live(),w=fresh();if(NAV&&!(NAV.S&&NAV.S[NAV.i])){NAV=null;store.set('nav',null)}if(NAV){const e=NAV.S[NAV.i];return{k:'guide',e,nx:NAV.S[NAV.i+1],m:!e.bus&&lv?legM(e):null,lv}}
  if(OUT)return{k:'out'};if(!ME||!w)return{k:'none'};
- if(lv&&ME.m&&ME.m.d>70)return{k:'lost',d:ME.m.d,m:ME.m};
+ if(lv&&ME.m&&ME.m.d>70&&OFFN>3)return{k:'lost',d:ME.m.d,m:ME.m};
  if(w.pre){const e=w.pre;return{k:e.lift?'lift':'run',e,n:e.b,m:lv?legM(e):null,lv,from:e}}
- return{k:'at',n:w.n,lv,from:LASTRUN&&LASTRUN.b==w.n&&Date.now()-LASTRUN.t<18e4?LASTRUN:null}}
+ const lr=LASTRUN&&LASTRUN.b==w.n&&(LASTRUN.at||Date.now()-LASTRUN.t<18e4)?LASTRUN:null;if(lr)lr.at=1;return{k:'at',n:w.n,lv,from:lr}}
 const ago=()=>{const a=Math.round((Date.now()-ME.t)/6e4);return a<1?'剛剛':a+' 分鐘前'};
 const DIR8=['北','東北','東','東南','南','西南','西','西北'];
 function toRun(m){const g=GEO[m.gi],A=g.g[m.i],B=g.g[m.i+1],q=[A[0]+(B[0]-A[0])*m.f,A[1]+(B[1]-A[1])*m.f];return bearing([LF.la,LF.lo],q)}
@@ -370,8 +378,8 @@ let KEY='',FK='',VK='',PA=null,SKIP=1,ARR=0,GOT=false,GR=null,FB='';const OPEN=D
 function talk(t){try{if(!store.get('voice')||!window.speechSynthesis||document.hidden)return;const q=new SpeechSynthesisUtterance(t.replace(/·/g,'、').replace(/／/g,'和'));q.lang='zh-TW';speechSynthesis.cancel();speechSynthesis.speak(q)}catch(_){}}
 function forkBuzz(k,d,t){if(FB==k)return;FB=k;if(t)talk(t);if(store.get('buzz')!==false)buzz(d<0?[350]:d>0?[250,150,250]:[90])}
 const setT=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t};
-function render(force){const s=see(),A=$('ans'),b=s.k;if(s.k=='run'&&s.e)LASTRUN={...s.e,t:Date.now()};
- GR=b=='guide'&&!planning()?calc(NAV.S,NAV.i,tripMin(NAV.S,NAV.i)):null;const old=ME&&ME.acc!=null&&!live()&&!['none','out'].includes(b);
+function render(force){const s=see(),A=$('ans'),b=s.k;if(s.k=='run'&&s.e)LASTRUN={...s.e,t:Date.now()};else if(s.k=='lift')LASTRUN=null;{const q=s.k+s.n+(s.e?s.e.c+s.e.b:'');if(q!=SKK){SKK=q;BK.t=0}}
+ GR=b=='guide'&&!planning()?calc(NAV.S,NAV.i,tripMin(NAV.S,NAV.i)):null;let old=ME&&ME.acc!=null&&!live()&&!['none','out'].includes(b);
  let cl='',kick='',mid=[],line='',tn=null;
  const code=(t,c)=>h('div',{className:'code'+(t.length>7?' m s':t.length>5?' m':'')},t),num=(a,u)=>h('div',{className:'num'},a,h('small',{},u)),place=t=>h('div',{className:'place'},t),dist=m=>{if(m==null)return[];const[a,u]=bigM(m);return[num(a,u)]};
  const liftLeft=(e,m)=>m==null?[]:[num(String(Math.max(1,Math.ceil(m/lspd(e.c)/60))),'分鐘')];
@@ -389,6 +397,8 @@ function render(force){const s=see(),A=$('ans'),b=s.k;if(s.k=='run'&&s.e)LASTRUN
  else if(b=='out'){const z=jst(),ev=z.m>=960,w=WX.find(q=>q[0]==(ev?z.tm:z.md));kick='你不在雪場';mid=[place(ev?'明天雪場':'到了會自動顯示')];line=w?w[1]:ev?'明早再看雪況':''}
  else{const slow=watch!=null&&Date.now()-OPEN>15000;kick=DENY?'手機沒有開放定位':watch!=null?'正在找你的位置':'五龍＋47 雪道圖';mid=[place(DENY?'自己選你在哪裡':watch!=null?slow?'還沒找到':'稍等幾秒…':'你在哪裡？')];
   line=DENY?IOS?'要開的話：設定 > 隱私權 > 定位服務 > Safari':'要開的話：Chrome 設定 > 網站設定 > 位置資訊':slow?ROUGH>500?'手機只給大概位置，請在設定裡打開「精確位置」':'拿出口袋，走到空曠的地方':watch!=null?'':'打開定位，就會告訴你往哪滑。位置只留在這支手機。'}
+ // 車廂裡常常收不到定位：照速度估還要多久
+ if(old&&b=='lift'&&GOT&&ME.m&&ME.m.s!=null){const sp=lspd(s.e.c),a=(Date.now()-ME.t)/1000,L=GX[ME.m.gi].L,m=(s.e.down?ME.m.s:L-ME.m.s)-sp*a;if(m>-sp*90){old=false;kick='你在纜車上，收不到定位';mid=[code(nm(s.e.c)),...liftLeft(s.e,Math.max(1,m))];line=m<sp*50?'快到了，準備下車':to_('到',N[s.n][0])}}
  if(old){cl='old';kick=GOT?'定位中斷，'+ago()+'在這裡':'正在找你，'+ago()+'在這裡'}
  const nt=old?'':b=='guide'&&GR&&GR.slack<15&&GR.slack>-60?GR.slack<0?GR.who+' 可能趕不上，問工作人員':GR.who+'，只多 '+Math.floor(GR.slack)+' 分鐘':(b=='run'||b=='guide')&&s.e&&!s.e.lift&&!s.e.bus?care(s.e):'';
  A.className=cl;const m=MEET(),bk=back(),PILL=m==null?'設回程時間':hm(m)+' 要到';
@@ -400,12 +410,12 @@ let NK='',OPT=[],PT=[],VERD={},DOWN=false;addEventListener('pointerdown',()=>{DO
 // 站在岔口時，卡片上的箭頭跟著手機轉，指向那條雪道或纜車的實際方向
 function ptBr(e){if(!GEO||!LF||!live())return null;const g=e.lift?GEO.find(g=>g.c==e.c&&g.l):GEO.find(g=>!g.l&&g.c==e.c&&NGA[e.a]&&NGA[e.a].some(q=>geoM(q[0],q[1],g.g[0])<90));if(!g)return null;const here=[LF.la,LF.lo],q0=g.g[e.lift&&e.down?1:0];if(geoM(here[0],here[1],q0)>35)return bearing(here,q0);return e.lift?null:bearing(g.g[0],ahead(g.g,60))}
 function ptAim(){const hd=heading();(PA?[...PT,PA]:PT).forEach(q=>{q.el.style.display=hd==null?'none':'';if(q.alt)q.alt.style.display=hd==null?'':'none';if(hd!=null){const d=wrap(q.br-hd-(q.r||0));q.r=(q.r||0)+d;q.el.style.transform=`rotate(${q.r.toFixed(0)}deg)`}})}
-const optCard=(e,from,pre,hm1)=>{const d=from&&!from.lift?turn(from,e):null,w=care(e),lf=e.lift,sg=sign(e),b=h('button',{className:'opt'+(VERD[sign(e)]&&VERD[sign(e)][0]=='bad'?' dim':''),onclick:()=>go1(e)},h('div',{className:'h'},h('span',{className:'sg'+(sg.length>7?' s':sg.length>5||/[一-龥]{2}/.test(sg)?' c':'')},sg),...(()=>{const L=lf?icon(e.down?'down':'lift'):d!=null?icon(d):null,br=d==null&&VK=='at'?ptBr(e):null;if(br==null)return L?[L]:[];const A=icon(0);A.style.color='#1257d6';PT.push({el:A,alt:L,br});return L?[A,L]:[A]})()),h('b',{},to_(lf?e.down?'下山到':'上到':'到',N[e.b][0].replace(sg+' 上站','最上面').replace(sg+' ',''))),...(()=>{const v=VERD[sign(e)],K=[];if(w)K.push(h('small',{className:'w'},w));if(hm1)K.push(h('em',{className:'home'},'回 Escal 走這條'));else if(v&&(v[0]!='ok'||!w))K.push(h('em',{className:v[0]},v[1]));else if(!w)K.push(h('small',{},(lf?'含排隊約 ':LVT[lvS(e)]+'，約 ')+optMin(e)+' 分'));return K})());b.style.setProperty('--c',eCol(e));return b};
+const optCard=(e,from,pre,hm1)=>{const d=from&&!from.lift?turn(from,e):null,w=care(e),lf=e.lift,sg=sign(e),b=h('button',{className:'opt'+(VERD[sign(e)]&&VERD[sign(e)][0]=='bad'?' dim':''),onclick:()=>go1(e)},h('div',{className:'h'},h('span',{className:'sg'+(sg.length>7?' s':sg.length>5||/[一-龥]{2}/.test(sg)?' c':'')},sg),...(()=>{const L=lf?icon(e.down?'down':'lift'):d!=null?icon(d):null,br=d==null&&VK=='at'?ptBr(e):null;if(br==null)return L?[L]:[];const A=icon(0);A.style.color='#1257d6';PT.push({el:A,alt:L,br});return L?[A,L]:[A]})()),h('b',{},to_(lf?e.down?'下山到':'上到':'到',N[e.b][0].replace(sg+' 上站','最上面').replace(new RegExp('^'+sg+' '),''))),...(()=>{const v=VERD[sign(e)],K=[];if(w)K.push(h('small',{className:'w'},w));if(hm1)K.push(h('em',{className:'home'},'回 Escal 走這條'));else if(v&&(v[0]!='ok'||!w))K.push(h('em',{className:v[0]},v[1]));else if(!w)K.push(h('small',{},(lf?'含排隊約 ':LVT[lvS(e)]+'，約 ')+optMin(e)+' 分'));return K})());b.style.setProperty('--c',eCol(e));return b};
 function nextBox(s,old,force){VK=s.k;const B=$('next');let kids=[],key=s.k+'|'+old;OPT=[];
  if(s.k=='guide'){const v=NAV,e=v.S[v.i+SKIP];key+=SKIP+s.lv+v.i+'/'+v.S.length+v.to;kids=()=>{const K=[];if(v.S.length>1)K.push(h('div',{className:'dots'},...v.S.map((_,i)=>h('i',{className:i<v.i?'on':i==v.i?'now':''}))));
    if(e){const t=h('button',{className:'then',onclick:stepsPage},h('span',{className:'sg'},e.bus?'接駁車':sign(e)),h('span',{},h('small',{},'再來'),e.bus?'搭接駁車回 Escal':to_(e.lift?e.down?'往下搭到':'搭到':'滑到',N[e.b][0])));t.style.setProperty('--c',eCol(e));K.push(t)}else if(v.i+1>=v.S.length)K.push(h('div',{className:'then last'},h('span',{},v.home?'這是最後一段':'到了會自動結束帶路')));
    if(old||!s.lv)K.push(h('button',{className:'big',onclick:()=>step(v.i+1)},'沒有定位，這段到了就按這裡'));return K}}
- else if(s.n){const pre=s.e&&s.e.keep?s.e:null,dl=preMin(pre);OPT=s.n=='ES'&&jst().m>=960?[]:options(s.n,s.from,dl);const shut=!planning()&&!OPT.some(e=>e.lift)&&E.some(e=>e.a==s.n&&e.lift&&D[by(e.c)].s=='open'),B_=back(),hp=s.n!='ES'?plan(s.n,'ES','g',dl)||plan(s.n,'ES','r',dl)||rush(s.n,'ES',dl):null,h1=hp&&hp.S[0];VERD={};OPT.forEach(e=>{const v=verdict(care2(e,pre));if(v)VERD[sign(e)]=v});{const bad=e=>{const v=VERD[sign(e)];return v&&v[0]=='bad'?1:0};if(OPT.some(e=>!bad(e)))OPT=OPT.map((e,i)=>[e,i]).sort((a,b)=>bad(a[0])-bad(b[0])||a[1]-b[1]).map(q=>q[0])}const isH=e=>h1&&h1.c==e.c&&h1.b==e.b&&!!h1.down==!!e.down&&Object.keys(VERD).length>0,nm_=OPT.map(sign).join();key+=JSON.stringify(VERD)+s.n+nm_+shut+(B_?[B_.bus,B_.none,B_.ask]:'')+(s.from?s.from.c:'');kids=()=>[h('h2',{},!OPT.length?s.n=='ES'?'今天的纜車收班了，你已經回到 Escal':B_&&B_.bus?(s.k=='run'?'到了之後，':'')+'從 47 山腳搭接駁車回 Escal，班次看現場':shut?'這裡的纜車收班了。找工作人員，或按「求救」打電話':'這裡現在沒有開放的雪道或纜車':B_&&B_.ask&&s.n=='GT'?'纜車過了收班時間。先到搭乘處問還能不能下山':s.k=='run'?'到了可以接':s.k=='lift'?'上去可以滑':'接下來走哪邊？'),...(s.n=='ES'&&!OPT.length?[dayBox()]:[]),...(OPT.length&&UPD.split(' ')[0]!=jst().md?[h('p',{className:'note'},'雪況是 '+UPD.split(' ')[0]+' 的，今天的還沒更新')]:[]),...(()=>{const hard=OPT.filter(e=>!e.lift&&e.lv=='k'),A=hard.length&&OPT.length>hard.length?OPT.filter(e=>!hard.includes(e)):OPT;return[h('div',{className:'opts'+(A.length==1?' one':'')},...A.map(e=>optCard(e,s.from,pre,isH(e)))),A.length<OPT.length?h('div',{className:'hard'},h('span',{},'較難'),...hard.map(e=>{const d=s.from&&!s.from.lift?turn(s.from,e):null;return h('button',{className:eCls(e)+(VERD[sign(e)]&&VERD[sign(e)][0]=='bad'?' late':''),onclick:()=>go1(e)},h('b',{},sign(e)),h('small',{},/結冰/.test(care(e))?'下段結冰':/雪包/.test(care(e))?'雪包':'',VERD[sign(e)]&&VERD[sign(e)][0]=='bad'?'\n來不及':''),d!=null?icon(d):null)})):null]})()].filter(Boolean)}
+ else if(s.n){const pre=s.e&&s.e.keep?s.e:null,dl=preMin(pre);OPT=s.n=='ES'&&jst().m>=960?[]:options(s.n,s.from,dl);const shut=!planning()&&!OPT.some(e=>e.lift)&&E.some(e=>e.a==s.n&&e.lift&&D[by(e.c)].s=='open'),B_=back(),hp=s.n!='ES'?plan(s.n,'ES','g',dl)||plan(s.n,'ES','r',dl)||rush(s.n,'ES',dl):null,h1=hp&&hp.S[0];VERD={};OPT.forEach(e=>{const v=verdict(care2(e,pre));if(v)VERD[sign(e)]=v});{const bad=e=>{const v=VERD[sign(e)];return v&&v[0]=='bad'?1:0};if(OPT.some(e=>!bad(e)))OPT=OPT.map((e,i)=>[e,i]).sort((a,b)=>bad(a[0])-bad(b[0])||a[1]-b[1]).map(q=>q[0])}const isH=e=>h1&&h1.c==e.c&&h1.b==e.b&&!!h1.down==!!e.down&&Object.keys(VERD).length>0,nm_=OPT.map(sign).join(),nw=OPT.length&&s.k!='run'&&s.k!='lift'&&(s.n=='ES'||Date.now()-OPEN<12e4)?dayNote():'';key+=nw+JSON.stringify(VERD)+s.n+nm_+shut+(B_?[B_.bus,B_.none,B_.ask]:'')+(s.from?s.from.c:'');kids=()=>[h('h2',{},!OPT.length?s.n=='ES'?'今天的纜車收班了，你已經回到 Escal':B_&&B_.bus?(s.k=='run'?'到了之後，':'')+'從 47 山腳搭接駁車回 Escal，班次看現場':shut?'這裡的纜車收班了。找工作人員，或按「求救」打電話':'這裡現在沒有開放的雪道或纜車':B_&&B_.ask&&s.n=='GT'?'纜車過了收班時間。先到搭乘處問還能不能下山':s.k=='run'?'到了可以接':s.k=='lift'?s.e.down?'到了可以接':'上去可以滑':'接下來走哪邊？'),...(s.n=='ES'&&!OPT.length?[dayBox()]:[]),...(nw?[h('p',{className:'note'},nw)]:[]),...(()=>{const hard=OPT.filter(e=>!e.lift&&e.lv=='k'),A=hard.length&&OPT.length>hard.length?OPT.filter(e=>!hard.includes(e)):OPT;return[h('div',{className:'opts'+(A.length==1?' one':'')},...A.map(e=>optCard(e,s.from,pre,isH(e)))),A.length<OPT.length?h('div',{className:'hard'},h('span',{},'較難'),...hard.map(e=>{const d=s.from&&!s.from.lift?turn(s.from,e):null;return h('button',{className:eCls(e)+(VERD[sign(e)]&&VERD[sign(e)][0]=='bad'?' late':''),onclick:()=>go1(e)},h('b',{},sign(e)),h('small',{},/結冰/.test(care(e))?'下段結冰':/雪包/.test(care(e))?'雪包':'',VERD[sign(e)]&&VERD[sign(e)][0]=='bad'?'\n來不及':''),d!=null?icon(d):null)})):null]})()].filter(Boolean)}
  else if(s.k=='lost')kids=()=>[];
  else if(s.k=='out')kids=()=>[h('div',{className:'two'},h('button',{className:'big',onclick:()=>openMap()},'看地圖'),h('button',{className:'big',onclick:listPage},'雪況和設定'))];
  else{key+=DENY+'|'+(watch!=null);kids=()=>[watch==null||DENY?h('button',{className:'big go',onclick:()=>{DENY=false;gps();compassOn(true);render(true)}},'打開定位'):null,h('h2',{},'或直接選你在哪裡'),h('div',{className:'chips'},...['ES','GT','RG','MN','CB','B47'].map(n=>h('button',{onclick:()=>setNode(n)},N[n][0])))].filter(Boolean)}
@@ -415,7 +425,7 @@ function dayBox(){const Y=TK&&TK.md==jst().md?TK:store.get('day'),L=Object.entri
 function foot(){const f=$('fHome'),b=back(),t=h('span',{},'回 Escal'),s=h('small',{});let c='';
  if(NAV&&NAV.home){c='on';t.textContent='看全部步驟';s.textContent=b&&b.meet!=null&&b.eta!=null?(b.eta<=b.meet?'比 '+hm(b.meet)+' 早 '+dur(Math.max(1,Math.round(b.meet-b.eta))):'會晚 '+dur(Math.ceil(b.eta-b.meet))):'第 '+(NAV.i+1)+'／'+NAV.S.length+' 步'}
  else if(!b)s.textContent='先定位';else if(b.none){c='bad';s.textContent='纜車收班了'}else if(b.ask){c='warn';s.textContent='先問五龍纜車'}else if(b.here){c='off';s.textContent='你已經在這裡'}else if(b.bus){c='warn';s.textContent='要搭接駁車'}
- else if(b.go==null||planning())s.textContent='約 '+b.t+' 分';
+ else if(planning())s.textContent='約 '+b.t+' 分';else if(b.go==null)s.textContent=(live()?'':'約 ')+hm(b.eta)+' 到';
  else if(b.left<0){c='bad';s.textContent=b.meet!=null&&b.eta>b.meet?'現在走，晚 '+dur(Math.ceil(b.eta-b.meet)):'現在就走，'+hm(b.eta)+' 到'}else{c=b.left<=15?'warn':'';s.textContent=b.left<60?'再 '+Math.max(1,b.left)+' 分鐘要走':b.meet==null&&b.eta?'現在走 '+hm(b.eta)+' 到':'最晚 '+hm(b.go)+' 走'}
  const k=c+t.textContent+s.textContent;if(f.dataset.k!=k){f.dataset.k=k;f.className=c;f.replaceChildren(t,s)}alertBack(b)}
 let ALR=0;function alertBack(b){if(NAV&&NAV.home||!b||b.left==null||planning())return;const k=b.left<0?2:b.left<=10?1:0;if(k>ALR){talk(k==2?'該回 Escal 了':'再 '+Math.max(1,b.left)+' 分鐘就該往回走');if(SC!='now')tip(k==2?'該回 Escal 了':'再 '+Math.max(1,b.left)+' 分鐘就該往回走',6000);if(store.get('buzz')!==false)buzz([300,150,300])}ALR=k}
@@ -489,7 +499,7 @@ const heading1=heading;
 function placeMe(glide){if(!ME)return;meDot.style.display='';meDot.classList.toggle('gl',glide===true);meDot.classList.toggle('old',ME.acc!=null&&!live());meDot.style.transform=`translate(${((ME.px??ME.x)*s).toFixed(1)}px,${((ME.py??ME.y)*s).toFixed(1)}px)`;aim()}
 // 定位一秒才來一次：圓點先照速度往前走，看起來就不會慢一拍；暫時沒訊號時也沿著雪道或纜車繼續走一小段
 function lead(sec){if(!ME||!ME.m||ME.m.s==null||!(ME.m.v>1||ME.m.v<-1)||ME.m.d>70)return;const q=lineAt(ME.m.gi,Math.max(0,Math.min(GX[ME.m.gi].L,ME.m.s+ME.m.v*sec)));ME.px=q.x;ME.py=q.y}
-setInterval(()=>{if(document.hidden||!LF||!ME||!ME.m||ME.acc==null||FAKE)return;const a=(Date.now()-LF.t)/1000;if(a>1.8&&a<(GEO[ME.m.gi].l?40:12)){lead(a+1);placeMe(true)}},1000);
+setInterval(()=>{if(document.hidden||!LF||!ME||!ME.m||ME.acc==null||FAKE)return;const a=(Date.now()-LF.t)/1000;if(a>1.8&&a<(GEO[ME.m.gi].l?900:12)){lead(a+1);placeMe(true)}},1000);
 function aim(){mraf=0;const hd=HOST&&ME?heading()??(LF&&LF.crs!=null&&live()?LF.crs:null):null,a=hd==null?null:mapDir(hd);if(a!=null){const d=wrap(a-ROTN);if(Math.abs(d)>1||AOFF){ROTN+=d;meArr.style.transform=`rotate(${ROTN.toFixed(1)}deg)`;if(SC=='now'&&FL.length&&Math.abs(ROTN-FROT)>25)flbPut()}}if((a==null)!=AOFF||AOFF==null){AOFF=a==null;meArr.style.opacity=AOFF?0:1}if((PA||PT.length)&&SC=='now')ptAim()}
 let AIMT=0,AIMH=null;const meDraw=()=>{const n=Date.now(),q=heading();if(AIMH!=null&&q!=null&&Math.abs(wrap(q-AIMH))<1.5||n-AIMT<50)return;if(!mraf)mraf=requestAnimationFrame(()=>{AIMT=Date.now();AIMH=heading();aim();if($('ans').className=='warn'&&Date.now()-FAR>400){FAR=Date.now();render()}})};
 // 手勢只在大地圖有效；主畫面點一下地圖就放大
@@ -530,7 +540,7 @@ function sw(k,t,x_,f,def){const get=()=>store.get(k)??!!def,b=h('button',{classN
 const NEAR=['廁所','餐廳'],FN={Escal:'ES',山頂站:'GT','47山上':'MN','47山腳':'B47'};
 function minTo(w,T){let b=null;for(const n of T){if(n==w.n&&!w.pre)return{n,t:0};const q0=preMin(w.pre),p=plan(w.n,n,'g',q0)||plan(w.n,n,'r',q0);if(!p)continue;const S=merge([...(w.pre?[w.pre]:[]),...p.S]),t=S.reduce((a,e)=>a+stepMin(e,e.keep&&live()?legM(e):null),0);if(!b||t<b.t)b={n,t}}return b}
 function findPage(){const w=fresh(),tile=t=>{const T=Object.keys(FN).filter(k=>FAC[k].includes(t)).map(k=>FN[k]),q=w&&minTo(w,T);return h('button',{className:'tile',onclick:()=>{if(!q)tip(w?'照現在開放的纜車到不了':'先讓手機定位，或選你在哪裡');else if(q.t<1)tip(t+'就在這裡');else goTo(q.n)}},h('b',{},t),h('span',{},!w?'先定位':!q?'現在到不了':q.t<1?'就在這裡':N[q.n][0]),q&&q.t>=1?h('i',{},Math.ceil(q.t)+' 分'):null)};
- const R=D.filter(d=>d.k=='run'),dn=DONE(),V=new Map(w&&!planning()&&(MEET()!=null||jst().m>=840)?canDo().map(x=>[x.d.code,verdict(x.a)]):[]),rows=R.filter(d=>d.s=='open').map(d=>{const L=lineE(d.code).filter(e=>!e.down),q=w&&minTo(w,[...new Set(L.map(e=>e.a))]);return{d,e:L[L.length-1],q,on:w&&w.pre&&w.pre.c==d.code,o:(LVR[L[0].lv]||1)*100+(q?q.t:99)}}).sort((a,b)=>a.o-b.o).map(({d,e,q,on})=>{const v=V.get(d.code),bad=v&&(v[0]=='bad'||/接駁|問纜車/.test(v[1])),c=care(e),r=row(nm(d),RC[(d.col||'g')[0]],LVT[e.lv]+(dn[d.code]?'　✓ 滑過':''),bad?/晚|趕不上/.test(v[1])?'來不及滑完再回 Escal':v[1]:c,()=>on?tip('你就在這條'):goTo('run:'+d.code),bad||!!c);r.append(h('b',{className:'at'},on?'在這裡':q?q.t<1?'就在旁邊':Math.ceil(q.t)+' 分':w?'到不了':''));return r});
+ const R=D.filter(d=>d.k=='run'),dn=DONE(),V=new Map(w&&!planning()&&(MEET()!=null||jst().m>=840)?canDo().map(x=>[x.d.code,verdict(x.a)]):[]),rows=R.filter(d=>d.s=='open').map(d=>{const L=lineE(d.code).filter(e=>!e.down),q=w&&minTo(w,[...new Set(L.map(e=>e.a))]);return{d,e:L[L.length-1],q,on:w&&w.pre&&w.pre.c==d.code,o:(LVR[L[0].lv]||1)*100+(q?q.t:99)+(w&&!q?2e3:(V.get(d.code)||[])[0]=='bad'?1e3:0)}}).sort((a,b)=>a.o-b.o).map(({d,e,q,on})=>{const v=V.get(d.code),bad=v&&(v[0]=='bad'||/接駁|問纜車/.test(v[1])),c=care(e),r=row(nm(d),RC[(d.col||'g')[0]],LVT[e.lv]+(dn[d.code]?'　✓ 滑過':''),bad?/晚|趕不上/.test(v[1])?'來不及滑完再回 Escal':v[1]:c,()=>on?tip('你就在這條'):goTo('run:'+d.code),bad||!!c);r.append(h('b',{className:'at'},on?'在這裡':q?q.t<1?'就在旁邊':Math.ceil(q.t)+' 分':w?'到不了':''));return r});
  const sh=R.filter(d=>d.s!='open').map(d=>nm(d));
  page('找地方',[h('div',{className:'tiles'},...NEAR.map(tile)),h('div',{className:'tiles two2'},h('button',{className:'big',onclick:()=>openMap()},'大地圖'),h('button',{className:'big',onclick:listPage},'雪況和設定')),h('h2',{},'去滑哪條'),...rows,sh.length?h('p',{className:'note'},'今天沒開：'+sh.join('、')):null])}
 function timePage(){let v=MEET();const had=v!=null;if(v==null)v=Math.min(1439,Math.ceil((jst().m+60)/30)*30);const b=h('b',{},hm(v)),nt=h('p',{}),inp=h('input',{type:'time',value:hm(v).padStart(5,'0'),style:'font:inherit;font-size:20px;min-height:56px;padding:0 12px;border:2px solid #0d1b26;border-radius:12px;width:100%;margin-bottom:12px'});
@@ -550,13 +560,13 @@ function setNode(n){OUT=false;ME={x:pos(n)[0],y:pos(n)[1],t:Date.now()};BK.t=0;p
 let SAVE=0;
 function onFix(p,saved){const c=p.coords,t=saved===true?Math.min(Date.now(),p.timestamp||0):Date.now();if(FAKE&&!p.fake)return;DENY=false;if(LF&&t<=LF.t)return;if(c.accuracy>100){ROUGH=c.accuracy;return}
  const f=filt1(c,t);if(!f)return;const r=geoMap(f.la,f.lo,f,c,t);if(!r||r.d>900){LINE=null;if(!NAV&&!OUT){OUT=true;render(true)}return}
- OUT=false;LINE=r.gi;track(f,c,r);const q=ME,gl=!!(q&&q.acc!=null&&!CALM&&Math.hypot(q.x-r.x,q.y-r.y)<60);ME={x:r.x,y:r.y,t:Date.now(),acc:f.acc,m:r};if(!CALM)lead(1);liftDir(r);pace(r,Date.now());GOT=true;if(ME.t-SAVE>10000){SAVE=ME.t;store.set('me',ME)}placeMe(gl);if(LINE!==CLK){CLK=LINE;BK.t=0}if(f.acc<60)navTrack(f.la,f.lo);render();if(SC=='map'&&FOL)fly(s,W/2-ME.x*s,H/2-ME.y*s,700)}
+ OUT=false;LINE=r.gi;OFFN=r.d>70?OFFN+1:0;track(f,c,r);const q=ME,gl=!!(q&&q.acc!=null&&!CALM&&Math.hypot(q.x-r.x,q.y-r.y)<60);ME={x:r.x,y:r.y,t:Date.now(),acc:f.acc,m:r};if(!CALM)lead(1);liftDir(r);pace(r,Date.now());GOT=true;if(ME.t-SAVE>10000){SAVE=ME.t;store.set('me',ME)}placeMe(gl);if(LINE!==CLK){CLK=LINE;BK.t=0}if(f.acc<60)navTrack(f.la,f.lo);render();if(SC=='map'&&FOL)fly(s,W/2-ME.x*s,H/2-ME.y*s,700)}
 function gps(){const g=navigator.geolocation;if(!g){DENY=true;render(true);return}if(watch!=null)g.clearWatch(watch);watch=g.watchPosition(onFix,e=>{if(e.code==1){DENY=true;watch=null;render(true)}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});perm(()=>{g.getCurrentPosition(p=>onFix(p,true),()=>{},{enableHighAccuracy:true,maximumAge:3000,timeout:8000});g.getCurrentPosition(p=>onFix(p,true),()=>{},{enableHighAccuracy:false,maximumAge:20000,timeout:5000})});if(!ME)render(true)}
 const perm=f=>{try{navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state=='granted')f()}).catch(()=>{})}catch(_){}};
 function compassOn(tap){if(!HOST||typeof DeviceOrientationEvent=='undefined')return;if(!CON){CON=1;oriOn();setTimeout(sensorOn,1500)}const q=DeviceOrientationEvent.requestPermission;if(q&&CON<2)try{q.call(DeviceOrientationEvent,true).then(r=>{CON=r=='granted'?2:3;if(CON==2)oriOn()}).catch(()=>{})}catch(_){}if(tap)setTimeout(sensorOn,2500)}
 
 // ---- 開始 ----
-const VER=16;
+const VER=17;
 size();addEventListener('resize',()=>{size();ps=0;if(SC=='now')frame(true);else draw()});
 const DEMO=HOST&&location.hash.startsWith('#demo');
 {const q=DEMO?null:store.get('nav');if(q&&q.v&&Date.now()-q.t<(Date.now()-((store.get('me')||{}).t||0)<18e5?72e5:27e5)&&q.v.S&&q.v.S[q.v.i])NAV={...q.v,cO:0,cA:0,cJ:0}}

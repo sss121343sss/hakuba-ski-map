@@ -1,6 +1,6 @@
 // Saved copy first, so the app opens at once with weak or no signal. A new version arrives as a new C: it is
 // downloaded in the background, and the page reloads itself when nothing is running.
-const C='ski47-v16d',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'],R=new URL('./',location).pathname;
+const C='ski47-v17a',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'],R=new URL('./',location).pathname;
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 // Pages from v1 to v3, and v15 pages that failed to start, cannot reload themselves, so they are reloaded from here once. Not awaited: the reload waits for this activation.
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const k=(await caches.keys()).filter(n=>n.startsWith('ski47-')&&n!=C);await Promise.all(k.map(n=>caches.delete(n)));await self.clients.claim();
