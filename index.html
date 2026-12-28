@@ -295,22 +295,35 @@ const orient=()=>ME.o||(ME.o=local(ME.m||(ME.m=invMap(ME.x,ME.y))));
 // 真實方位換成手繪圖上的方位：順著雪道或纜車時對齊畫的線，朝旁邊看時用這一帶的平均轉角
 function mapDir(hd){if(!ME||!GEO)return null;const o=orient(),near=Math.exp(-Math.pow((ME.m.d||0)/40,2)),w=Math.pow(Math.cos((hd-o.t.g)*RAD),2)*near,a=(o.t.m-o.t.g)*RAD,b=o.phi*RAD;
  return hd+Math.atan2(w*Math.sin(a)+(1-w)*Math.sin(b),w*Math.cos(a)+(1-w)*Math.cos(b))/RAD}
-const heading=()=>{const n=Date.now();return LF&&LF.mv&&n-LF.t<4000?LF.crs:COMP&&n-COMP.t<3000?COMP.h:null};
+// 手機完全不動時不會有新的指南針資料，所以舊的值要留著用
+const heading=()=>LF&&LF.mv&&Date.now()-LF.t<4000?LF.crs:COMP?COMP.h:null;
 function placeMe(glide){if(!ME)return;const T=`translate(${(ME.x*s).toFixed(1)}px,${(ME.y*s).toFixed(1)}px)`;meDot.classList.toggle('gl',glide===true);meAcc.classList.toggle('gl',glide===true);meDot.style.transform=T;
  const old=ME.acc!=null&&Date.now()-ME.t>20000;meDot.classList.toggle('old',old);
  const R=ME.acc>15&&GEO?Math.min(600,ME.acc*orient().k*s):0,on=R>13&&!old;show(meAcc,on);if(on){meAcc.style.width=meAcc.style.height=2*R+'px';meAcc.style.transform=T+' translate(-50%,-50%)'}aim()}
 function aim(){mraf=0;const hd=HOST&&ME?heading():null,a=hd==null?null:mapDir(hd);if(a!=null){const d=wrap(a-ROTN);if(Math.abs(d)>.8||AOFF){ROTN+=d;meArr.style.transform=`rotate(${ROTN.toFixed(1)}deg)`}}if((a==null)!=AOFF){AOFF=a==null;meArr.style.opacity=AOFF?0:1}}
 const meDraw=()=>{if(!mraf)mraf=requestAnimationFrame(aim)};
 // 指南針：手機平放看上緣，拿直了看鏡頭朝的方向；磁北換成真北（白馬約偏西 8 度）
-function onOri(e){if(COMP&&Date.now()-COMP.t<45)return;let h_=null;const up=((screen.orientation&&screen.orientation.angle||0)+(ROT?90:0));
- if(e.webkitCompassHeading!=null){if(!(e.webkitCompassAccuracy<0))h_=e.webkitCompassHeading+up}
- else if((e.absolute||e.type=='deviceorientationabsolute')&&e.alpha!=null){const a=e.alpha*RAD,b=e.beta*RAD,g=e.gamma*RAD,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g),u=up*RAD,su=Math.sin(u),cu=Math.cos(u);
-  const E_=su*(cA*cG-sA*sB*sG)-cu*cB*sA-(cA*sG+cG*sA*sB),N_=su*(cG*sA+cA*sB*sG)+cu*cA*cB-(sA*sG-cA*cG*sB);if(Math.hypot(E_,N_)>.2)h_=Math.atan2(E_,N_)/RAD}
- if(h_==null||isNaN(h_))return;h_+=DECL;const n=Date.now();if(!COMP||n-COMP.t>1000)COMP={h:h_,t:n};else{const k=1-Math.exp(-(n-COMP.t)/130);COMP={h:COMP.h+wrap(h_-COMP.h)*k,t:n}}
- if(ME)meDraw()}
-function compassOn(tap){if(!HOST||CON||typeof DeviceOrientationEvent=='undefined')return;const on=()=>{CON=2;addEventListener('ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation',onOri)};
- // iPhone 要點一下才能問權限
- if(DeviceOrientationEvent.requestPermission){if(!tap)return;CON=1;DeviceOrientationEvent.requestPermission().then(r=>{if(r=='granted')on()}).catch(()=>{CON=0})}else on()}
+const upA=()=>(screen.orientation&&screen.orientation.angle||0)+(ROT?90:0);
+// 手機三個軸在地面上的方向（東、北）合成「螢幕上緣或鏡頭」朝哪裡
+function compVec(xE,xN,yE,yN,zE,zN){const u=upA()*RAD,su=Math.sin(u),cu=Math.cos(u),E_=su*xE+cu*yE-zE,N_=su*xN+cu*yN-zN;if(Math.hypot(E_,N_)>.2)compSet(Math.atan2(E_,N_)/RAD)}
+let compT=0;const CNT={a:0,n:0,r:0,s:'0'}; // 收到的資料數：a 指南針、n 空的、r 只有相對方向、s 備用感應器
+function compSet(h_){if(isNaN(h_))return;h_+=DECL;const n=Date.now();if(!COMP||n-COMP.t>1000)COMP={h:h_,t:n};else COMP={h:COMP.h+wrap(h_-COMP.h)*(1-Math.exp(-(n-COMP.t)/130)),t:n};
+ clearTimeout(compT);compT=setTimeout(()=>{if(COMP){COMP.h+=wrap(h_-COMP.h);if(ME)meDraw()}},200);if(ME)meDraw()}
+function onOri(e){if(e.webkitCompassHeading!=null){if(!(e.webkitCompassAccuracy<0))compSet(e.webkitCompassHeading+upA());return}
+ const ab=e.absolute||e.type=='deviceorientationabsolute';if(e.alpha==null){CNT.n++;return}if(!ab){CNT.r++;return}CNT.a++;
+ const a=e.alpha*RAD,b=e.beta*RAD,g=e.gamma*RAD,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+ compVec(cA*cG-sA*sB*sG,cG*sA+cA*sB*sG,-cB*sA,cA*cB,cA*sG+cG*sA*sB,sA*sG-cA*cG*sB)}
+// 備用：另一種讀指南針的方法
+let SENS=null;function sensorOn(){if(COMP||SENS)return;if(typeof AbsoluteOrientationSensor=='undefined'){CNT.s='x';return}try{SENS=new AbsoluteOrientationSensor({frequency:20});SENS.onreading=()=>{CNT.s='1';const[x,y,z,w]=SENS.quaternion;compVec(1-2*(y*y+z*z),2*(x*y+w*z),2*(x*y-w*z),1-2*(x*x+z*z),2*(x*z+w*y),2*(y*z-w*x))};SENS.onerror=e=>{CNT.s=(e.error&&e.error.name||'err').replace('Error','');SENS=null};SENS.start()}catch(e){CNT.s=e.name||'err';SENS=null}}
+const oriOn=()=>['deviceorientationabsolute','deviceorientation'].forEach(k=>{removeEventListener(k,onOri);addEventListener(k,onOri)});
+// 一開頁就先聽。新版的安卓 Chrome 和 iPhone 都有權限這一關，但 Chrome 通常已經允許；iPhone 要點一下才能問
+function compassOn(tap){if(!HOST||typeof DeviceOrientationEvent=='undefined')return;if(!CON){CON=1;oriOn();setTimeout(sensorOn,1500)}
+ const q=DeviceOrientationEvent.requestPermission;if(q&&CON<2)try{q.call(DeviceOrientationEvent,true).then(r=>{CON=r=='granted'?2:3;if(CON==2)oriOn()}).catch(()=>{})}catch(_){}
+ if(tap)setTimeout(()=>{sensorOn();compNote()},2500)}
+// 按準星後還是沒有指南針，就在卡片上說原因
+const compWhy=()=>COMP?'正常':CON==3?'沒有權限':'收不到';
+const compCode=()=>'P'+CON+' A'+CNT.a+' N'+CNT.n+' R'+CNT.r+' S'+CNT.s;
+function compNote(){if(COMP||mode!='me'||$('cNote'))return;const and=/Android/.test(navigator.userAgent);$('body').prepend(h('p',{id:'cNote',className:'note'},'手機沒有給指南針資料，所以停著時沒有箭頭，滑起來才會有。'+(and?'請到 Chrome 的「設定」>「網站設定」>「動作感應器」，改成允許，再關掉 app 重開。':'請關掉 app 重開，按準星後選「允許」。')+'（代碼 '+compCode()+'）'))}
 
 // 一般手機 GPS：越準的定位權重越大；停著時壓住飄移，滑行時緊跟
 function filt1(c,t){const acc=Math.max(3,c.accuracy||50)+Math.min(30,Math.max(0,(Date.now()-t)/1000))*2,sp=c.speed>=0?c.speed:null;
@@ -445,7 +458,7 @@ function today(k='peek',soft){mode='today';const p=phase();if(soft){$('ttl').tex
  card(p.t,p.b,[h('div',{className:'two'},...(p.home?[['現在回 Escal',()=>$('pHome').click()],me]:[me,['導航',()=>$('pNav').click()]]).map(([t,f],i)=>h('button',{className:'big'+(i?'':' go'),onclick:f},t))),
   h('div',{className:'two'},h('button',{className:'big c',onclick:routeInfo},'建議路線'),h('button',{className:'big c',onclick:logCard},n?'今天滑過 '+n+' 條':'滑過的紀錄')),
   ...(W_.length?[h('div',{className:'sec'},'雪道提醒'),...W_.map(d=>h('p',{},h('b',{},nm(d)+'　'),d.i))]:[]),h('div',{className:'sec'},'停駛的纜車'),h('p',{},shut.join('、')||'沒有'),
-  h('p',{className:'note'},'官網 '+UPD+' 查。圖上位置是大概，以現場標示為準。長按地圖可以設定你的位置。')],k,false);pills()}
+  h('p',{className:'note'},'官網 '+UPD+' 查。圖上位置是大概，以現場標示為準。長按地圖可以設定你的位置。'+(HOST?'指南針：'+compWhy()+'（'+compCode()+'）。':''))],k,false);pills()}
 
 /* ---- 求救·資訊 ---- */
 const HELP=`<p>受傷或迷路，打雪場巡邏隊：</p>
@@ -474,7 +487,8 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-function clock(){const p=phase();$('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
+const VER=4;
+function clock(){const p=phase();$('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST?'　版本 '+VER:'')+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
 setInterval(clock,30000);
 
 /* ---- 版面 ---- */
@@ -492,6 +506,10 @@ if(HOST&&GEO){compassOn();perm(()=>gps(true));document.addEventListener('visibil
 // 示範：網址加 #demo，模擬從五龍山頂滑 R8
 if(HOST&&GEO&&location.hash=='#demo'){FAKE=true;const P=GEO.filter(g=>g.c=='R8').flatMap(g=>g.g);let i=0;tip('示範模式，不是你的位置');setInterval(()=>{const a=P[i%P.length],b=P[(i+1)%P.length];i++;onFix({fake:1,timestamp:Date.now(),coords:{latitude:b[0],longitude:b[1],accuracy:i<4?60:8,speed:9,heading:(Math.atan2((b[1]-a[1])*klo(b[0]),(b[0]-a[0])*KLA)/RAD+360)%360}})},1000)}
 size();basemap();show(route,false);filt();{const m=store.get('me');if(m&&Date.now()-m.t<36e5){ME=m;show(meDot,true)}}doneMarks();base('peek');clock();layout();
-if(HOST&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(!store.get('off')){store.set('off',1);tip('已存進手機，沒訊號也能打開')}}).catch(()=>{});
+if(HOST&&'serviceWorker' in navigator){const S=navigator.serviceWorker,had=!!S.controller;let up=Date.now(),wait=false;
+ const re=()=>{if(NAV||mode=='me'||mode=='ask'){wait=true;return}location.reload()};
+ // 新版裝好就自動換過去；正在導航時先不打斷，下次回到畫面再換
+ S.addEventListener('controllerchange',()=>{if(had)re()});
+ S.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(wait){re();return}if(Date.now()-up>3e5){up=Date.now();r.update().catch(()=>{})}});return S.ready}).then(()=>{if(!store.get('off')){store.set('off',1);tip('已存進手機，沒訊號也能打開')}}).catch(()=>{})}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{BOX.length=0;tidy()});
 </script></body></html>
