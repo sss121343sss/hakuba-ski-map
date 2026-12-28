@@ -32,6 +32,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #ffb300;outline-offset:-4
 .map #ans,.map #next,.map #foot,.map #hint{display:none}.map #mapbar,.map #mappick{display:block}.map #mapzoom{display:flex}
 #mapbar{position:absolute;left:10px;top:calc(env(safe-area-inset-top) + 10px)}
 #mapbar button{min-height:56px;padding:0 20px 0 14px;border-radius:28px;background:#0d1b26;color:#fff;font-size:18px;font-weight:800}
+#mapbar #sd0,#mapbar #sd1{margin-left:8px;padding:0 18px;background:#fff;color:#0d1b26;box-shadow:0 1px 6px #0006}#mapbar #sd0.on,#mapbar #sd1.on{background:#1257d6;color:#fff}.map .fl{display:none}.map .bl{opacity:1}.map .bl polyline{stroke-width:10px}
 #mapzoom{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 10px);flex-direction:column;gap:8px}
 #mapzoom button{width:58px;height:58px;border-radius:29px;background:#fff;box-shadow:0 1px 6px #0006;font-size:30px;font-weight:700;display:grid;place-items:center}
 #mappick{flex:none;padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);background:#fff;border-top:2px solid #0d1b26}
@@ -73,7 +74,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #ffb300;outline-offset:-4
 
 #hint{display:none}
 </style></head><body><div id="app"><section id="ans" aria-live="off"></section>
-<div id="view"><svg id="world" viewBox="0 0 1474 977"></svg><div id="labels"></div><div id="hint">點一下放大</div><div id="mapbar"><button id="mBack">‹ 返回</button></div><div id="mapzoom"><button id="zm" aria-label="我在哪裡"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1466ff" stroke-width="2.6"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#1466ff"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="縮小">－</button></div></div>
+<div id="view"><svg id="world" viewBox="0 0 1474 977"></svg><div id="labels"></div><div id="hint">點一下放大</div><div id="mapbar"><button id="mBack">‹ 返回</button><button id="sd0">五龍</button><button id="sd1">47</button></div><div id="mapzoom"><button id="zm" aria-label="我在哪裡"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1466ff" stroke-width="2.6"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#1466ff"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="縮小">－</button></div></div>
 <section id="mappick"></section><section id="next"></section>
 <nav id="foot"><button id="fHome"></button><button id="fMap">地圖</button><button id="fHelp">求救</button></nav>
 <section id="page"><header><button id="pBack">‹ 返回</button><h1 id="pt"></h1></header><div id="pb"></div></section><div id="tip" role="status"></div></div>
@@ -224,7 +225,7 @@ function track(f,c,r){const md=jst().md;if(!TK||TK.md!=md){const q=store.get('da
 function runEnd(c){const o=RUNM;RUNM={c,d:0};if(!o.c||NAV)return;const M=Math.min(...GEO.filter(g=>g.c==o.c&&!g.l).map(g=>g.g.slice(1).reduce((a,q,i)=>a+geoM(g.g[i][0],g.g[i][1],q),0)));if(o.d>Math.max(250,M*.6))markDone(o.c,1,true)}
 const POI=['ES','GT','MN','B47'];
 // ---- 牌子上的名字 ----
-Object.assign(N.RG,['47 稜線']);N.RG[0]='47 稜線';N.GT[0]='五龍山頂';N.CB[0]='Line C 搭乘處';N.J7[0]='R5 和 R7 的岔口';N.J6[0]='R6 和 R7 的岔口';N.B47[0]='47 山腳';N.ET[0]='五龍側山上';N.J7[0]='R5／R7 岔口';N.J6[0]='R6／R7 岔口';
+Object.assign(NM,{山頂站:'五龍山頂','47山上':'47 山上餐廳','47山腳':'47 山腳'});N.RG[0]='47 稜線';N.GT[0]='五龍山頂';N.CB[0]='Line C 搭乘處';N.J7[0]='R5 和 R7 的岔口';N.J6[0]='R6 和 R7 的岔口';N.B47[0]='47 山腳';N.ET[0]='五龍側山上';N.J7[0]='R5／R7 岔口';N.J6[0]='R6／R7 岔口';
 const sign=e=>e.c=='R5·6'?(Math.abs(e.P[0][0]-1195)<4||e.a=='J7'?'R5':'R6'):e.c=='R2·3'?(e.b=='MN'?'R3':'R2'):nm(e.c);
 const LVC={g:'#0f7a38',r:'#c92a22',k:'#15181c'},LVT={g:'初級',r:'中級',k:'高級'},eCol=e=>e.bus?'#1257d6':e.lift?'#6426c4':LVC[e.lv]||'#0f7a38',eCls=e=>e.bus?'':e.lift?'lift':e.lv;
 const care=e=>{if(e.lift||e.bus)return'';const i=D[by(e.c)].i||'';if(e.c=='R7')return e.b=='B47'&&/沒有壓雪/.test(i)?'下段沒壓雪':'';if(e.c=='R1')return/結冰/.test(i)?'下段結冰，高手才走':'';return/雪包/.test(i)?'有雪包，沒壓雪':/結冰/.test(i)?'有結冰':/跳台/.test(i)?'地形公園':''};
@@ -346,7 +347,7 @@ function markDone(c,n){const L=LOG(),d=L[jst().md]||(L[jst().md]={});d[c]=Math.m
 
 // ---- 地圖 ----
 const G=el('g',{},world),pl=(pts,a,p)=>el('polyline',{points:pts.map(q=>q.map(v=>+v.toFixed(1)).join(',')).join(' '),fill:'none','stroke-linecap':'round','stroke-linejoin':'round',...a},p);
-const baseL=el('g',{},G),focL=el('g',{},G),selL=el('g',{},G);
+const baseL=el('g',{class:'bl'},G),focL=el('g',{class:'fl'},G),selL=el('g',{},G);
 CLOSED.forEach(c=>pl(c,{stroke:'#a9b4bd','stroke-width':5,'stroke-dasharray':'2 9'},baseL));for(const k in LAYERS)LAYERS[k].forEach(q=>pl(q,{stroke:LVC[k],'stroke-width':7},baseL));
 D.forEach(d=>{if(d.k=='lift')d.p.forEach(q=>pl(q,d.s=='open'?{stroke:'#6426c4','stroke-width':4}:{stroke:'#98a5af','stroke-width':4,'stroke-dasharray':'8 7'},baseL))});
 D.map((d,i)=>[d,i]).filter(q=>q[0].k=='lift'||q[0].k=='run').forEach(([d,i])=>(d.p||[]).forEach(q=>{pl(q,{stroke:'transparent','stroke-width':26},G).onclick=ev=>{if(SC=='map'){ev.stopPropagation();pick(i)}}}));
@@ -357,7 +358,7 @@ const size=()=>{W=view.clientWidth||360;H=view.clientHeight||300},minS=()=>Math.
 const CALM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function paint(){raf=0;world.style.transform=`translate(${x}px,${y}px) scale(${s})`;LB.style.transform=`translate(${x}px,${y}px)`;if(s!=ps){ps=s;D.forEach((d,i)=>{const l=labels[i],a=d.a||d.c;if(l)l.style.transform=`translate(${(a[0]*s).toFixed(1)}px,${(a[1]*s).toFixed(1)}px) translate(-50%,-50%)`});placeMe();flbPut();tidy()}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(paint)};
-const BOX=[];function tidy(){const done=[],vis=()=>SC=='map';D.map((d,i)=>[i==sel?0:FOC.has(d.code)?1:{place:2,lift:3,run:4}[d.k]+(d.s=='closed'?4:0),i]).sort((a,b)=>a[0]-b[0]).forEach(([,i])=>{const d=D[i],l=labels[i];if(!l)return;let ok=vis(d,i);const f=SC=='now'&&FOC.has(d.code);if(l.classList.contains('focus')!=f){l.classList.toggle('focus',f);BOX[i]=null}if(ok){const z=BOX[i]||(BOX[i]=[l.offsetWidth-10,l.offsetHeight-10]),a=LPOS[i]||d.a||d.c,r=[a[0]*s-z[0]/2,a[1]*s-z[1]/2,a[0]*s+z[0]/2,a[1]*s+z[1]/2];if(i!=sel&&done.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))ok=false;else done.push(r)}l.classList.toggle('off',!ok)})}
+const BOX=[];function tidy(){const done=[],vis=d=>SC=='map'&&(d.s!='closed'||d===D[sel]);D.map((d,i)=>[i==sel?0:FOC.has(d.code)?1:{place:2,lift:3,run:4}[d.k]+(d.s=='closed'?4:0),i]).sort((a,b)=>a[0]-b[0]).forEach(([,i])=>{const d=D[i],l=labels[i];if(!l)return;let ok=vis(d,i);const f=SC=='now'&&FOC.has(d.code);if(l.classList.contains('focus')!=f){l.classList.toggle('focus',f);BOX[i]=null}if(ok){const z=BOX[i]||(BOX[i]=[l.offsetWidth-10,l.offsetHeight-10]),a=LPOS[i]||d.a||d.c,r=[a[0]*s-z[0]/2,a[1]*s-z[1]/2,a[0]*s+z[0]/2,a[1]*s+z[1]/2];if(i!=sel&&done.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))ok=false;else done.push(r)}l.classList.toggle('off',!ok)})}
 const LPOS=[];
 // 主畫面的牌子：貼在岔口後面一小段的路上，名字和現場牌子一樣
 let FL=[];const ptAt=(P,m)=>{let a=0;for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(a+d>=m){const f=(m-a)/d;return[P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f]}a+=d}return P[P.length-1]};
@@ -375,7 +376,7 @@ function focusDraw(v){focL.textContent='';FL=[];FLB.replaceChildren();const tag=
  if(v.k=='guide'){NAV.S.slice(NAV.i+1).reverse().forEach(e=>{pl(e.P,{stroke:'#fff','stroke-width':14},focL);pl(e.P,{stroke:eCol(e),'stroke-width':8},focL)});thick(v.e,15);tag(v.e);if(v.nx){tag(v.nx);FP.push(...head(v.nx.P,60))}FP.push(...v.e.P)}
  else if(v.n){OPT.slice().reverse().forEach(e=>{thick(e,10);FP.push(...head(e.P,110))});OPT.forEach(tag);if(v.e){thick(v.e,15);FP.push(...v.e.P)}FP.push(pos(v.n))}
  else FP.push([10,80],[1460,880]);
- baseL.setAttribute('opacity',v.n||v.k=='guide'?.32:1);flbPut();tidy()}
+ baseL.style.opacity=SC=='map'?'':v.n||v.k=='guide'?.32:1;flbPut();tidy()}
 const heading1=heading;
 function placeMe(glide){if(!ME)return;meDot.style.display='';meDot.classList.toggle('gl',glide===true);meDot.classList.toggle('old',ME.acc!=null&&!live());meDot.style.transform=`translate(${(ME.x*s).toFixed(1)}px,${(ME.y*s).toFixed(1)}px)`;aim()}
 function aim(){mraf=0;const hd=HOST&&ME?heading():null,a=hd==null?null:mapDir(hd);if(a!=null){const d=wrap(a-ROTN);if(Math.abs(d)>1||AOFF){ROTN+=d;meArr.style.transform=`rotate(${ROTN.toFixed(1)}deg)`}}if((a==null)!=AOFF||AOFF==null){AOFF=a==null;meArr.style.opacity=AOFF?0:1}if((PA||PT.length)&&SC=='now')ptAim()}
@@ -393,7 +394,10 @@ const zoomAt=(f,px,py,ms)=>{const S=clampS(s*f),k=S/s;fly(S,px-(px-x)*k,py-(py-y
 $('zi').onclick=()=>zoomAt(1.6,W/2,H/2);$('zo').onclick=()=>zoomAt(1/1.6,W/2,H/2);$('zm').onclick=()=>{if(!ME||OUT){tip('還不知道你在哪');return}FOL=true;const S=Math.max(1.1,s);fly(S,W/2-ME.x*S,H/2-ME.y*S)};
 
 // ---- 換頁 ----
-function openMap(i){SC='map';app.classList.add('map');FLB.style.display='none';app.classList.remove('paged');sel=-1;mapHome();requestAnimationFrame(()=>{size();ps=0;if(i!=null)pick(i);else box(10,60,1470,900,12,0);tidy()});pushH()}
+function openMap(i){SC='map';app.classList.add('map');baseL.style.opacity='';FLB.style.display='none';app.classList.remove('paged');sel=-1;mapHome();requestAnimationFrame(()=>{size();ps=0;if(i!=null)pick(i);else side(ME&&!OUT&&ME.x<850?0:1,0);tidy()});pushH()}
+// 整座山放進直的手機會太小，所以分兩邊看
+function side(k,ms=450){const S=clampS(W/(k?590:790)),cx=k?1125:500;[0,1].forEach(i=>$('sd'+i).classList.toggle('on',i==k));fly(S,W/2-cx*S,H/2-(k?520:480)*S,ms)}
+$('sd0').onclick=()=>side(0);$('sd1').onclick=()=>side(1);
 function closeAll(){SC='now';app.classList.remove('map','paged');selL.textContent='';sel=-1;requestAnimationFrame(()=>{size();ps=0;FLB.style.display='';render(true)})}
 $('mBack').onclick=()=>closeAll();
 function mapHome(){selL.textContent='';sel=-1;$('mappick').replaceChildren(h('h2',{},'點地圖上的牌子，或選要去哪裡'),h('div',{className:'chips'},...[['廁所','wc'],['餐廳','food'],['47 山腳','B47'],['五龍山頂','GT']].map(([t,g])=>h('button',{onclick:()=>goTo(g)},t)),h('button',{onclick:listPage},'今天雪況')))}
