@@ -73,8 +73,9 @@ button:focus-visible,a:focus-visible{outline:4px solid #ffb300;outline-offset:-4
 @media(max-height:680px){#ans .mid{min-height:62px}.opt{min-height:78px}#ans .line{font-size:20px}}
 
 #hint{display:none}
+#oldv{position:absolute;left:8px;bottom:8px;min-height:44px;padding:0 14px;border-radius:22px;background:#ffffffe0;font-size:15px;font-weight:700;color:#3c4a56}.map #oldv{display:none}
 </style></head><body><div id="app"><section id="ans" aria-live="off"></section>
-<div id="view"><svg id="world" viewBox="0 0 1474 977"></svg><div id="labels"></div><div id="hint">點一下放大</div><div id="mapbar"><button id="mBack">‹ 返回</button><button id="sd0">五龍</button><button id="sd1">47</button></div><div id="mapzoom"><button id="zm" aria-label="我在哪裡"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1466ff" stroke-width="2.6"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#1466ff"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="縮小">－</button></div></div>
+<div id="view"><svg id="world" viewBox="0 0 1474 977"></svg><div id="labels"></div><button id="oldv">舊版</button><div id="mapbar"><button id="mBack">‹ 返回</button><button id="sd0">五龍</button><button id="sd1">47</button></div><div id="mapzoom"><button id="zm" aria-label="我在哪裡"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1466ff" stroke-width="2.6"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" fill="#1466ff"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg></button><button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="縮小">－</button></div></div>
 <section id="mappick"></section><section id="next"></section>
 <nav id="foot"><button id="fHome"></button><button id="fMap">地圖</button><button id="fHelp">求救</button></nav>
 <section id="page"><header><button id="pBack">‹ 返回</button><h1 id="pt"></h1></header><div id="pb"></div></section><div id="tip" role="status"></div></div>
@@ -383,12 +384,12 @@ function aim(){mraf=0;const hd=HOST&&ME?heading():null,a=hd==null?null:mapDir(hd
 const meDraw=()=>{if(!mraf)mraf=requestAnimationFrame(()=>{aim();if($('ans').className=='warn'&&Date.now()-FAR>400){FAR=Date.now();render()}})};
 // 手勢只在大地圖有效；主畫面點一下地圖就放大
 const P=new Map();let moved=0,pinched=false,lastTap=0;const xy=e=>{const r=view.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-view.addEventListener('pointerdown',e=>{if(e.target.closest('#mapbar,#mapzoom'))return;stop();P.set(e.pointerId,xy(e));if(P.size==1){moved=0;pinched=false}else pinched=true});
+view.addEventListener('pointerdown',e=>{if(e.target.closest('#mapbar,#mapzoom,#oldv'))return;stop();P.set(e.pointerId,xy(e));if(P.size==1){moved=0;pinched=false}else pinched=true});
 addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const A=[...P.values()],o=P.get(e.pointerId),c=xy(e);P.set(e.pointerId,c);moved+=Math.abs(c[0]-o[0])+Math.abs(c[1]-o[1]);if(SC!='map')return;const B=[...P.values()];if(moved>10)FOL=false;
  if(P.size==1){x+=c[0]-o[0];y+=c[1]-o[1]}else{const m=a=>[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2,Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1],a=m(A),b=m(B),S=clampS(s*b[2]/a[2]),f=S/s;x=b[0]-(a[0]-x)*f;y=b[1]-(a[1]-y)*f;s=S}
  x=Math.min(W*.7,Math.max(W*.3-1474*s,x));y=Math.min(H*.7,Math.max(H*.3-977*s,y));draw()});
 const upP=e=>{P.delete(e.pointerId)};addEventListener('pointerup',upP);addEventListener('pointercancel',upP);
-view.addEventListener('click',e=>{if(moved>12||pinched){e.stopPropagation();moved=0;return}if(SC=='now'){e.stopPropagation();openMap()}},true);
+view.addEventListener('click',e=>{if(moved>12||pinched){e.stopPropagation();moved=0;return}if(e.target.closest('#oldv'))return;if(SC=='now'){e.stopPropagation();openMap()}},true);
 view.addEventListener('wheel',e=>{if(SC!='map')return;e.preventDefault();const c=xy(e);zoomAt(Math.exp(-e.deltaY*.002),c[0],c[1],0)},{passive:false});
 const zoomAt=(f,px,py,ms)=>{const S=clampS(s*f),k=S/s;fly(S,px-(px-x)*k,py-(py-y)*k,ms)};
 $('zi').onclick=()=>zoomAt(1.6,W/2,H/2);$('zo').onclick=()=>zoomAt(1/1.6,W/2,H/2);$('zm').onclick=()=>{if(!ME||OUT){tip('還不知道你在哪');return}FOL=true;const S=Math.max(1.1,s);fly(S,W/2-ME.x*S,H/2-ME.y*S)};
@@ -424,7 +425,7 @@ function helpPage(){const w=fresh(),L=LF&&Date.now()-LF.t<6e5?LF:null,a=L?Math.r
  const near47=ME&&ME.x>880,C=[call('打給五龍巡邏隊','+81261752101','+81 261-75-2101'),call('打給 47 巡邏隊','+81261753533','+81 261-75-3533')];if(near47)C.reverse();
  page('求救',[...C,call('消防／救護 119','119','生命危險時'),w||g?h('div',{className:'pos'},'電話裡說你在',nmw?h('b',{},nmw):null,g?h('b',{},g):null,L?'誤差約 '+Math.round(L.acc)+' 公尺'+(a?'，'+a+' 分鐘前':'')+'。':null,g?h('div',{className:'two',style:'margin-top:8px'},h('button',{className:'big',onclick:e=>cp(tx,e.currentTarget)},'複製'),navigator.share?h('button',{className:'big',onclick:()=>navigator.share({text:'我在 '+tx}).catch(()=>{})},'傳給別人'):null):null):null,
   h('h2',{},'用英文說'),h('p',{},'Someone is injured near '+(w&&w.pre?sign(w.pre):w?{ES:'Escal Plaza',GT:'Goryu Alps-Daira',RG:'the top of Line C',MN:'the top of the 47 gondola',CB:'the bottom of Line C',B47:'the base of Hakuba 47',J7:'the R5 and R7 junction',J6:'the R6 and R7 junction',ET:'the top of Line E',ABT:'the top of Line A and B'}[w.n]||N[w.n][0].replace(/(.*) 下站/,'the bottom of $1').replace(/(.*) 上站/,'the top of $1'):'___')+'. I need ski patrol.'),h('h2',{},'也要說'),h('ul',{},h('li',{},'傷勢，人清不清醒'),h('li',{},'滑雪或單板、外套顏色')),h('p',{className:'note'},'打電話沒反應時，按「複製」，貼到電話 app。')],true)}
-$('fHome').onclick=()=>NAV&&NAV.home?stepsPage():goHome();$('fMap').onclick=()=>openMap();$('fHelp').onclick=helpPage;
+$('oldv').onclick=()=>{location.href=OLD};$('fHome').onclick=()=>NAV&&NAV.home?stepsPage():goHome();$('fMap').onclick=()=>openMap();$('fHelp').onclick=helpPage;
 
 // ---- 定位 ----
 function setNode(n){OUT=false;ME={x:pos(n)[0],y:pos(n)[1],t:Date.now()};BK.t=0;placeMe();render(true)}
