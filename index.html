@@ -249,7 +249,7 @@ function geoMap(la,lo,f,c,t){if(!GEO)return null;const p=GXY(la,lo),R=GX.map(G=>
  if(f){const mx=S[b];for(let i=0;i<n;i++)S[i]-=mx;if(old&&MM.gi>=0&&MM.gi!=b&&S[MM.gi]>-MP.hy&&R[MM.gi].d<70)b=MM.gi;
   // 沿著這條線再平滑一次：用速度往前推，誤差只剩線的方向
   const r=R[b],G=GX[b],g=GEO[b],same=old&&MM.gi==b&&t-MM.t<8000;let v=0;if(mv&&sp!=null){const a=(f.crs-tang(g,r.i,1).g)*RAD;v=sp*Math.cos(a);if(!g.l&&v<0)v=0}
-  if(same&&sp!=null){MM.v+=(v-MM.v)*(1-Math.exp(-dt/1.2));const pr=MM.s+MM.v*dt,Q=MM.q+Math.pow(f.mv?2.2:.7,2)*dt,N_=Math.pow(Math.max(4,f.acc*.7),2),K=Q/(Q+N_),z=r.s-pr;if(Math.abs(z)>3*Math.sqrt(Q+N_)+15){MM.s=r.s;MM.q=N_}else{MM.s=pr+K*z;MM.q=(1-K)*Q}}else{MM.s=r.s;MM.v=v;MM.q=f.acc*f.acc*.5}
+  if(same&&sp!=null){MM.v+=(v-MM.v)*(1-Math.exp(-dt/1.2));const pr=MM.s+MM.v*dt,Q=MM.q+Math.pow(f.mv?2.2:.7,2)*dt,N_=Math.pow(Math.max(2,f.acc*.3),2),K=Q/(Q+N_),z=r.s-pr;if(Math.abs(z)>3*Math.sqrt(Q+N_)+15){MM.s=r.s;MM.q=N_}else{MM.s=pr+K*z;MM.q=(1-K)*Q}}else{MM.s=r.s;MM.v=v;MM.q=f.acc*f.acc*.5}
   MM.s=Math.max(0,Math.min(G.L,MM.s));MM.S=S;MM.t=t;MM.gi=b;const o=lineAt(b,MM.s);return{w:0,d:r.d,c:g.c,gi:b,...o,s:MM.s,v:MM.v}}
  const g=GEO[b],r=R[b],A=g.m[r.i],B=g.m[r.i+1];return{w:0,d:r.d,c:g.c,gi:b,i:r.i,f:r.f,x:A[0]+(B[0]-A[0])*r.f,y:A[1]+(B[1]-A[1])*r.f}}
 // 真實距離（公尺）：到某條線、到某個節點
@@ -287,7 +287,7 @@ function turn(a,b){if(!GEO||!a||!b||a.lift||b.lift||a.bus||b.bus)return null;if(
  const r=[...I.g].reverse(),d=wrap(bearing(o.g[0],ahead(o.g,70))-bearing(ahead(r,50),r[0]));return Math.abs(d)<30?0:d<0?-1:1}
 
 // ---- 從這個點可以怎麼走 ----
-function options(n,from){const L=E.filter(e=>e.a==n&&usable(e)&&!(from&&from.lift&&e.lift&&e.c==from.c)&&!(from&&e.b==from.a&&e.c==from.c));
+function options(n,from){const n2=from&&/超級|大獎賽/.test(from.c)?{A24B:'A3B',A3B:'A24B'}[n]:null,L=E.filter(e=>(e.a==n||n2&&e.a==n2&&e.lift)&&usable(e)&&!(from&&from.lift&&e.lift&&e.c==from.c)&&!(from&&e.b==from.a&&e.c==from.c));
  const seen=new Set(),R=L.filter(e=>{const k=sign(e);return!seen.has(k)&&seen.add(k)}),w=e=>e.lift?(e.down?6:2.5):LVR[e.lv]+(/高手/.test(care(e))?1:0)+(from&&from.c==e.c?-1:0);return R.sort((a,b)=>w(a)-w(b))}
 const optMin=e=>Math.max(1,Math.ceil(stepMin(e,null)));
 
@@ -525,7 +525,7 @@ function compassOn(tap){if(!HOST||typeof DeviceOrientationEvent=='undefined')ret
 const VER=15;
 size();addEventListener('resize',()=>{size();ps=0;if(SC=='now')frame(true);else draw()});
 const DEMO=HOST&&location.hash.startsWith('#demo');
-{const q=DEMO?null:store.get('nav');if(q&&q.v&&Date.now()-q.t<72e5&&q.v.S&&q.v.S[q.v.i])NAV={...q.v,cO:0,cA:0,cJ:0}}
+{const q=DEMO?null:store.get('nav');if(q&&q.v&&Date.now()-q.t<(Date.now()-((store.get('me')||{}).t||0)<18e5?72e5:27e5)&&q.v.S&&q.v.S[q.v.i])NAV={...q.v,cO:0,cA:0,cJ:0}}
 if(!DEMO){const q=store.get('me');if(q&&q.m&&GEO[q.m.gi]&&Date.now()-q.t<54e5)ME=q}
 render(true);requestAnimationFrame(()=>{size();frame(2)});
 setInterval(()=>{if(!document.hidden){if(ME)placeMe();if(SC=='now')render()}},5000);
