@@ -1,5 +1,5 @@
 // Network first (4 s), so a new version shows as soon as there is signal; the saved copy when there is none.
-const C='ski47-v10',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='ski47-v11',F=['./','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 // Pages from v1 to v3 cannot reload themselves, so they are reloaded from here once. Not awaited: the reload waits for this activation.
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const k=(await caches.keys()).filter(n=>n.startsWith('ski47-')&&n!=C);await Promise.all(k.map(n=>caches.delete(n)));await self.clients.claim();

@@ -383,7 +383,7 @@ const tripMin=(S,i=0)=>S.some(e=>e.bus)?null:S.slice(i).reduce((a,e,j)=>a+stepMi
 // 約好幾點到 Escal Plaza：只存在手機裡，隔天自動清掉
 const MEET=()=>{const m=store.get('meet');return m&&m.md==jst().md?m.m:null},hm=m=>Math.floor(m/60)+':'+String(Math.floor(m%60)).padStart(2,'0');
 let RT={t:0,v:null};
-function backMin(){if(NAV&&NAV.home&&NAV.i>=0)return tripMin(NAV.S,NAV.i);if(Date.now()-RT.t<15000)return RT.v;const w=fresh();let v=null;if(w){if(w.n=='ES'&&!w.pre)v=0;else{const p=plan(w.n,'ES',LV)||plan(w.n,'ES','r');if(p)v=tripMin(merge([...(w.pre?[w.pre]:[]),...p.S]))}}RT={t:Date.now(),v};return v}
+function backMin(){if(NAV&&NAV.home&&NAV.i>=0&&!NAV.off)return tripMin(NAV.S,NAV.i);if(Date.now()-RT.t<9000)return RT.v;const w=fresh();let v=null;if(w){if(w.n=='ES'&&!w.pre)v=0;else{const p=plan(w.n,'ES',LV)||plan(w.n,'ES','r');if(p)v=tripMin(merge([...(w.pre?[w.pre]:[]),...p.S]))}}RT={t:Date.now(),v};return v}
 // 要不要出發了：c 是顏色，t 是一句話
 function meetInfo(){const m=MEET();if(m==null)return null;const n=jst().m;if(n>m+30)return null;const b=backMin();if(b===0)return{c:'',t:hm(m)+' 的約，你已經在 Escal'};if(b==null)return{c:n>m-60?'warn':'',t:hm(m)+' 要到 Escal',s:fresh()?'排不出回去的路線':'還不知道你在哪，按準星'};
  const go=m-Math.ceil(b)-10,l=go-n;return{c:l<0?'bad':l<=15?'warn':'',t:l<0?(n+b>m?'現在走，大約 '+hm(n+b)+' 到':'現在就該出發回 Escal'):'最晚 '+hm(go)+' 出發',s:hm(m)+' 到 Escal，回去約 '+Math.ceil(b)+' 分',go,l}}
@@ -400,6 +400,7 @@ function forkSay(a,b){if(!GEO||!a||!b||a.lift||b.lift||a.bus||b.bus)return'';con
 function accT(){if(ME&&ME.acc!=null&&ME.m&&ME.m.d>70&&live())return'離最近的雪道約 '+mTxt(ME.m.d)+'。找不到路就按「求救」';if(ME&&ME.acc>25)return'誤差約 '+Math.round(ME.acc/10)*10+' 公尺，會慢慢變準';const w=fresh();if(!w)return'要去哪裡？';
  if(w.pre){const m=GEO?legM(w.pre):null;return(w.pre.lift?'上站是 ':'往下會到 ')+N[w.pre.b][0]+(m!=null&&!w.pre.lift?'，還有 '+mTxt(m):'')}
  const r=[...new Set(E.filter(e=>e.a==w.n&&!e.lift&&LVR[e.lv]<=LVR[LV]&&usable(e)).map(e=>nm(e.c)))];return r.length?'這裡可以滑 '+r.join('、'):'要去哪裡？'}
+let CLK=-1;
 function onFix(p,saved){const c=p.coords,t=saved===true?Math.min(Date.now(),p.timestamp||0):Date.now();if(FAKE&&!p.fake)return;if(LF&&t<=LF.t)return; // 連續定位用收到的時間，不怕手機時鐘和 GPS 時間有落差
  if(c.accuracy>100){ROUGH=c.accuracy;return}
  const f=filt1(c,t);if(!f)return;const r=geoMap(f.la,f.lo,f),w=r&&r.d<=300&&where([r.x,r.y]);
@@ -407,7 +408,7 @@ function onFix(p,saved){const c=p.coords,t=saved===true?Math.min(Date.now(),p.ti
  LINE=r.gi;track(f,c,r);if(f.acc<60)setTimeout(()=>navTrack(f.la,f.lo));
  // 自己標的位置先留著；GPS 夠準而且就在附近時，再換回 GPS
  if(MAN){const q=invMap(ME.x,ME.y),G0=GEO[q.gi],A=G0.g[q.i],B=G0.g[q.i+1];if(f.acc>30||Math.hypot((A[0]+(B[0]-A[0])*q.f-f.la)*KLA,(A[1]+(B[1]-A[1])*q.f-f.lo)*klo(f.la))>80)return;MAN=false}
- gpsMe(r,f.acc);
+ gpsMe(r,f.acc);if(HOST&&LINE!==CLK){CLK=LINE;RT.t=0;clock()}
  if(WANT){WANT=0;if(NAV){focus(ME.x,ME.y,true);tip('地圖會跟著你走')}else meCard()}
  else if(mode=='nav'&&NAV&&NAV.i>=0&&!NAV.off){const S=navSub();if($('sub').textContent!=S)$('sub').textContent=S;const T=navTtl();if($('ttl').textContent!=T)$('ttl').textContent=T;hud()}
  else if(mode=='today')today('',true);
@@ -457,7 +458,7 @@ function navTrack(la,lo){const v=NAV;if(!v||v.i<0||!GEO)return;v.lost=false;cons
  const here=lineM(la,lo,e.c);if(here==null)return;
  let j=-1;if(here>120)for(let i=v.i+1;i<v.S.length;i++){const d=v.S[i].bus?null:lineM(la,lo,v.S[i].c);if(d!=null&&d<40){j=i;break}}
  if(hit('cJ',j>0,2)){reset();buzz(200);tip('已經跳到第 '+(j+1)+' 步');navStep(j);return}
- if(e.lift&&here<30&&LINE!=null&&GEO[LINE].c==e.c)e.on=true;const off=here>(e.lift&&!e.on?350:120)&&j<0;if(!off)v.off=false;if(hit('cO',off&&!v.off,3)){reset();v.off=true;buzz([200,100,200]);full();mode='nav';card('好像走錯了','離 '+nm(e.c)+' 大約 '+Math.round(here/10)*10+' 公尺',[h('button',{className:'big go',onclick:()=>v.goal?goTo(v.goal):navMenu()},'從這裡重新排路線'),h('button',{className:'big c',onclick:()=>navStep(v.i)},'照原本的路線走')]);pills()}}
+ if(e.lift&&here<30&&LINE!=null&&GEO[LINE].c==e.c)e.on=true;const off=here>(e.lift&&!e.on?350:120)&&j<0;if(!off)v.off=false;if(hit('cO',off&&!v.off,3)){reset();v.off=true;RT.t=0;clock();buzz([200,100,200]);full();mode='nav';card('好像走錯了','離 '+nm(e.c)+' 大約 '+Math.round(here/10)*10+' 公尺',[h('button',{className:'big go',onclick:()=>v.goal?goNow(v.goal):navMenu()},'從這裡重新排路線'),h('button',{className:'big c',onclick:()=>navStep(v.i)},'照原本的路線走')]);pills()}}
 const stepDone=e=>{if(!e.lift&&!e.bus&&!e.logged){e.logged=true;markDone(e.c,1,true)}};
 
 /* ---- 開關 ---- */
@@ -480,7 +481,7 @@ function goTo(g,w){w=w||fresh();if(!w){navMenu(g);tip('先選你從哪裡出發'
  const T=goalOf(g);let lv=LV,p=plan(w.n,T.n,lv);if(!p&&lv=='g'){p=plan(w.n,T.n,'r');if(p)lv='r'}
  if(p&&T.run){const e=E.filter(e=>e.c==T.run&&e.a==p.to).sort((a,b)=>b.L-a.L)[0];for(let q=e;q;q=E.find(k=>k.c==q.c&&k.a==q.b&&!k.lift))p.S.push(q)}
  if(!p&&g=='ES'){const q=plan(w.n,'B47',LV)||plan(w.n,'B47','r');if(q){q.S.push({bus:1,c:'',a:'B47',b:'ES',lv:'',P:[[1140,832],[820,890],[560,885],[420,803],[294,775]]});p=q}}
- start(p,w.t,T.t,g=='ES',w.pre,lv!=LV);if(NAV)NAV.goal=g}
+ start(p,w.t,T.t,g=='ES',w.pre,lv!=LV);if(NAV)NAV.goal=g;RT.t=0;clock()}
 function start(p,from,to,home,pre,harder){unsel();clearFilt();endNav();show(route,false);
  if(!p){mode='navmenu';card('找不到路線',from+' 到 '+to,[h('p',{},'照目前開放的纜車和難度設定，到不了那裡。可以放寬難度，或問雪場人員。'),h('div',{className:'two'},h('button',{className:'big',onclick:()=>navMenu()},'換條件'),h('button',{className:'big c',onclick:()=>$('pHelp').click()},'求救電話'))]);pills();return}
  const S=merge([...(pre?[pre]:[]),...p.S]);NAV={S,from,to,home:!!home,i:-1,harder,codes:new Set(S.map(e=>e.c))};drawNav();navShow(NAV);navFit()}
@@ -586,7 +587,7 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-const VER=10;
+const VER=11;
 $('clock').onclick=()=>{if(HOST)meetCard()};
 function clock(){const p=phase();if(HOST){const i=meetInfo(),off=navigator.onLine===false?'　離線':'';$('clock').replaceChildren(h('span',{className:'m'},jst().hm+'　'+(i?i.t:'設幾點要到 Escal')),h('small',{},(i&&i.s?i.s:'官網 '+UPD+' 查　版本 '+VER)+off));$('clock').className=i?i.c:p.warn?'warn':'';meetAlert();if(mode=='today')today('',true);if(NAV&&NAV.i>=0&&mode=='nav'&&!NAV.off){$('ttl').textContent=navTtl();$('sub').textContent=navSub();hud()}return}
  $('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST?'　版本 '+VER:'')+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
