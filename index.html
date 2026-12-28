@@ -114,7 +114,7 @@ let tipT=0;const tip=(m,ms=3000)=>{$('tip').textContent=m;$('tip').classList.add
 let ME=null,LF=null,COMP=null,LINE=null,NAV=null,WL=null,watch=null,FAKE=false,CON=0,CLK=-1,OUT=false,DENY=false,ROUGH=0,SC='now',CAL=[],ROTN=0,AOFF=true,mraf=0,NM_=null,LASTRUN=null,FAR=0;
 const ROT=false,HOSTED=HOST;
 // 天氣：每天更新這兩行
-const WX=[['12/28','多雲，降水機率 100%，最低約 -6°C，清晨山腳有小雪'],['12/29','下雪，降水機率 100%，最低約 -4°C，能見度可能不好']],WXAT='五龍官網 12/28 07:01';
+const WX=[['12/28','有雨，降水機率 100%，2°C 到 -7°C'],['12/29','下雪，降水機率 100%，2°C 到 -3°C，能見度可能不好'],['12/30','下雪，降水機率 100%，1°C 到 -8°C']],WXAT='五龍官網 12/28 15:07';
 const h=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p||{});e.append(...k.filter(v=>v!=null));return e};
 const el=(t,a,p)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
 D.push({k:'place',code:'飯森基地',n:'Iimori Base Center',zh:'飯森山腳中心',s:'open',i:'飯森雪道目前封閉，設施有沒有開請看現場。',c:[645,818],a:[650,845]},
