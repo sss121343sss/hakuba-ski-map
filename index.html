@@ -362,7 +362,7 @@ function filt1(c,t){const acc=Math.max(3,c.accuracy||50)+Math.min(30,Math.max(0,
 // 在圖上更新位置；沒有動使用者打開的畫面
 function gpsMe(r,acc){const p=ME,glide=!!(p&&p.acc!=null&&!CALM&&Math.hypot(p.x-r.x,p.y-r.y)<60);ME={x:r.x,y:r.y,t:Date.now(),acc,m:r};if(ME.t-SAVED>10000){SAVED=ME.t;store.set('me',{x:r.x,y:r.y,t:ME.t})}show(meDot,true);placeMe(glide);
  // 剛打開、還沒碰地圖：第一次定位好就帶到你的位置
- if(!TOUCHED&&!p0live&&mode=='today'&&!cls.contains('full')){TOUCHED=true;focus(ME.x,ME.y,true)}p0live=true;follow()}
+ if(!TOUCHED&&!p0live&&(mode=='today'||mode=='nav')&&!cls.contains('full')){TOUCHED=true;focus(ME.x,ME.y,true)}p0live=true;follow()}
 let p0live=false;const mTxt=d=>d>=1000?(d/1000).toFixed(1)+' 公里':Math.max(10,Math.round(d/10)*10)+' 公尺';
 // 從現在的位置沿著同一條雪道或纜車，到某個節點還有幾公尺；不在那條線上就回傳 null
 function along(c,q,down){const m=ME&&ME.m;if(!m||!GEO||ME.acc==null||!q||m.d>60)return null;if(GEO[m.gi].c!=c)return null;return walk(m.gi,m.i,m.f,c,q)}
@@ -586,7 +586,7 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-const VER=9;
+const VER=10;
 $('clock').onclick=()=>{if(HOST)meetCard()};
 function clock(){const p=phase();if(HOST){const i=meetInfo(),off=navigator.onLine===false?'　離線':'';$('clock').replaceChildren(h('span',{className:'m'},jst().hm+'　'+(i?i.t:'設幾點要到 Escal')),h('small',{},(i&&i.s?i.s:'官網 '+UPD+' 查　版本 '+VER)+off));$('clock').className=i?i.c:p.warn?'warn':'';meetAlert();if(mode=='today')today('',true);if(NAV&&NAV.i>=0&&mode=='nav'&&!NAV.off){$('ttl').textContent=navTtl();$('sub').textContent=navSub();hud()}return}
  $('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST?'　版本 '+VER:'')+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
