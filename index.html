@@ -1,9 +1,9 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><title>五龍＋47 雪道圖</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0d1b26"><style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><title>五龍＋47 雪道圖</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0d1b26"><style>*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;color:#0d1b26;background:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;text-align:left}
 button:active{filter:brightness(.88)}
 button:focus-visible,a:focus-visible{outline:4px solid #ffb300;outline-offset:-4px}
-#app{position:fixed;inset:0;display:flex;flex-direction:column;height:100%;height:100dvh}
+#app{position:fixed;left:0;right:0;top:0;display:flex;flex-direction:column;height:100%;height:100dvh;height:var(--h,100dvh);overflow:hidden}
 /* 答案：你在哪、再來是什麼 */
 #ans{flex:none;background:#12324f;color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 16px 14px;transition:background .25s}
 #ans.g{background:#0f7a38}#ans.r{background:#c92a22}#ans.k{background:#15181c}#ans.lift{background:#6426c4}#ans.warn{background:#b54708}#ans.old{background:#56636e}
@@ -37,7 +37,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #ffb300;outline-offset:-4
 #mapzoom button{width:58px;height:58px;border-radius:29px;background:#fff;box-shadow:0 1px 6px #0006;font-size:30px;font-weight:700;display:grid;place-items:center}
 #mappick{flex:none;padding:12px 14px calc(env(safe-area-inset-bottom) + 12px);background:#fff;border-top:2px solid #0d1b26}
 /* 接下來 */
-#next{flex:none;background:#fff;padding:10px 12px 4px;max-height:46dvh;overflow:auto}
+#next{flex:none;background:#fff;padding:10px 12px 4px;max-height:46dvh;max-height:calc(var(--h,100dvh)*.46);overflow:auto}
 #next h2,#mappick h2{font-size:19px;line-height:1.3;margin:0 4px 8px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts.one{grid-template-columns:1fr}
 .opt{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:92px;border-radius:16px;padding:8px 12px;border:3px solid var(--c);background:#fff}
@@ -113,6 +113,14 @@ const store={get(k){try{let v=localStorage.getItem('ski13-'+k);if(v==null&&['don
 let tipT=0;const tip=(m,ms=3000)=>{$('tip').textContent=m;$('tip').classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>$('tip').classList.remove('on'),ms)};
 let ME=null,LF=null,COMP=null,LINE=null,NAV=null,WL=null,watch=null,FAKE=false,CON=0,CLK=-1,OUT=false,DENY=false,ROUGH=0,SC='now',CAL=[],ROTN=0,AOFF=true,mraf=0,NM_=null,LASTRUN=null,FAR=0;
 const ROT=false,HOSTED=HOST;
+// ---- 畫面高度：裝成 app 時，Android 有時把狀態列和導覽列也算進畫面，底下的按鈕會被切掉，所以自己量 ----
+let FH=0,FI='';const PRB=document.createElement('div');PRB.style.cssText='position:fixed;visibility:hidden;pointer-events:none;width:0;height:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';document.body.appendChild(PRB);
+function fit(){try{const v=window.visualViewport,z=v&&Math.abs(v.scale-1)<.02?v.height:1e4,cs=getComputedStyle(PRB),it=parseFloat(cs.paddingTop)||0,ib=parseFloat(cs.paddingBottom)||0;let H=Math.min(innerHeight||1e4,z);if(!(H>200&&H<5000))return;
+ const app_=matchMedia('(display-mode: standalone)').matches,sh=screen.height||0,up=(innerWidth||0)<H;FI=[innerHeight,z==1e4?'':Math.round(z),sh,it,ib].join('/');
+ // 一般 app 視窗不會和整個螢幕一樣高：上面有狀態列，下面有導覽列。兩邊都沒有報留白時，扣掉它們
+ if(app_&&up&&/Android/.test(navigator.userAgent)&&it<1&&sh&&H>sh-30)H=sh-50;
+ H=Math.floor(H);if(H!=FH){FH=H;document.documentElement.style.setProperty('--h',H+'px');if(window.OK47)dispatchEvent(new Event('resize'))}}catch(_){}}
+fit();['resize','orientationchange','pageshow'].forEach(k=>addEventListener(k,fit));if(window.visualViewport)visualViewport.addEventListener('resize',fit);document.addEventListener('visibilitychange',()=>setTimeout(fit,300));[300,1200,3000].forEach(t=>setTimeout(fit,t));
 // 天氣：每天更新這兩行
 const WX=[["12/29", "下雪，降水機率 100%，3°C 到 -2°C，能見度可能不好", "今天下雪，能見度可能不好"], ["12/30", "下雪，降水機率 100%，2°C 到 -8°C"]],WXAT='五龍官網 12/29 07:03';
 const h=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p||{});e.append(...k.filter(v=>v!=null));return e};
@@ -534,7 +542,7 @@ const row=(sg,c,t,x_,f,w,shut)=>{const r=h(f?'button':'div',{className:'row'+(sh
 function listPage(){const R=D.filter(d=>d.k=='run'),L=D.filter(d=>d.k=='lift'&&!/Iimori|Milky|Cosmo/.test(d.code)),pm=jst().m>=780&&!planning(),f=(a,b)=>(a.s=='closed')-(b.s=='closed'),dn=DONE(),tr=d=>row(nm(d),RC[(d.col||'g')[0]],d.i,'',()=>openMap(D.indexOf(d)),0),tl=d=>{const q=status(d),r=row(nm(d),'#6426c4',q.x.split('，')[0],q.t=='快停了'?'剩 '+dur(hours(d).b-jst().m):q.t=='開放'?'':q.t,()=>openMap(D.indexOf(d)),1);r.classList.add('sm');return r},shut=A=>{const q=A.filter(d=>d.s=='closed').map(d=>nm(d));return q.length?h('p',{className:'note'},'沒開：'+q.join('、')):null};
  const Y=TK&&TK.md==jst().md?TK:store.get('day'),has=Y&&Y.md==jst().md&&Y.d>50;
  page('雪況和設定',[UPD.split(' ')[0]!=jst().md?h('p',{className:'stale'},'這是 '+UPD+' 的雪況，今天的還沒更新。以現場標示為準。'):h('p',{},'官網 '+UPD+' 查的，現場標示優先。'),...WX.filter(w=>w[0]>=jst().md).slice(0,1).map(w=>h('p',{},h('b',{},'天氣　'),w[1])),...(A=>pm?A.reverse():A)([[h('h2',{},'要注意的雪道'),...R.filter(d=>d.s!='closed'&&d.i&&d.code!='R8').map(tr),shut(R)],[h('h2',{},'纜車幾點停'),...L.filter(d=>d.s!='closed').sort((a,b)=>pm?(hours(a)||{b:0}).b-(hours(b)||{b:0}).b:0).map(tl),shut(L)]]).flat(),h('h2',{},'今天滑了多少'),h('p',{},has?(Y.d/1000).toFixed(1)+' 公里'+(Y.v>20?'，下降約 '+Math.round(Y.v/10)*10+' 公尺':'')+(Y.top>1?'，最快約 '+Math.round(Y.top*3.6)+' 公里／時':''):'還沒有紀錄。app 開著時才會記。'),
-  h('h2',{},'設定'),sw('wake','帶路時螢幕不要自動關','會多耗電，剩 15% 就自動停用',wake),sw('buzz','震動提醒','岔口前：左一下、右兩下。該往回走時也會震。'+(IOS?'iPhone 的瀏覽器不支援震動。':''),null,true),window.speechSynthesis?sw('voice','語音提醒','岔口、換纜車和該往回走時用中文講。螢幕要亮著才會講。',v=>{if(v)talk('語音提醒開了')}):null,h('p',{className:'note'},'版本 '+VER+'。指南針：'+(COMP?'正常':'收不到')+'（P'+CON+' A'+CNT.a+' N'+CNT.n+' R'+CNT.r+' S'+CNT.s+'）。圖上位置是大概。真實座標 © OpenStreetMap 貢獻者。')])}
+  h('h2',{},'設定'),sw('wake','帶路時螢幕不要自動關','會多耗電，剩 15% 就自動停用',wake),sw('buzz','震動提醒','岔口前：左一下、右兩下。該往回走時也會震。'+(IOS?'iPhone 的瀏覽器不支援震動。':''),null,true),window.speechSynthesis?sw('voice','語音提醒','岔口、換纜車和該往回走時用中文講。螢幕要亮著才會講。',v=>{if(v)talk('語音提醒開了')}):null,h('p',{className:'note'},'版本 '+VER+'。指南針：'+(COMP?'正常':'收不到')+'（P'+CON+' A'+CNT.a+' N'+CNT.n+' R'+CNT.r+' S'+CNT.s+'）。畫面 '+FI+'。圖上位置是大概。真實座標 © OpenStreetMap 貢獻者。')])}
 function sw(k,t,x_,f,def){const get=()=>store.get(k)??!!def,b=h('button',{className:'sw'+(get()?' on':''),onclick:()=>{const v=!get();store.set(k,v);b.classList.toggle('on',v);b.ariaPressed=String(v);f&&f(v)}},h('span',{},t,h('small',{},x_)),h('i'));b.ariaPressed=String(get());return b}
 // 找地方：最近的廁所、餐廳等，和現在開放的雪道，按一下就帶路
 const NEAR=['廁所','餐廳'],FN={Escal:'ES',山頂站:'GT','47山上':'MN','47山腳':'B47'};
@@ -566,7 +574,7 @@ const perm=f=>{try{navigator.permissions.query({name:'geolocation'}).then(r=>{if
 function compassOn(tap){if(!HOST||typeof DeviceOrientationEvent=='undefined')return;if(!CON){CON=1;oriOn();setTimeout(sensorOn,1500)}const q=DeviceOrientationEvent.requestPermission;if(q&&CON<2)try{q.call(DeviceOrientationEvent,true).then(r=>{CON=r=='granted'?2:3;if(CON==2)oriOn()}).catch(()=>{})}catch(_){}if(tap)setTimeout(sensorOn,2500)}
 
 // ---- 開始 ----
-const VER=17;
+const VER=18;
 size();addEventListener('resize',()=>{size();ps=0;if(SC=='now')frame(true);else draw()});
 const DEMO=HOST&&location.hash.startsWith('#demo');
 {const q=DEMO?null:store.get('nav');if(q&&q.v&&Date.now()-q.t<(Date.now()-((store.get('me')||{}).t||0)<18e5?72e5:27e5)&&q.v.S&&q.v.S[q.v.i])NAV={...q.v,cO:0,cA:0,cJ:0}}
