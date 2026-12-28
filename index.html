@@ -68,7 +68,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #ff91
 .three{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;margin-bottom:8px}.three .big{margin:0;min-height:60px;font-size:18px;text-align:center}
 .sw{display:flex;align-items:center;width:100%;min-height:58px;background:none;border-bottom:1px solid var(--line);text-align:left;font-weight:700;font-size:16px;gap:10px;padding:6px 0}.sw span{flex:1}.sw small{display:block;font-weight:400;color:var(--sub);font-size:14px}.sw i{flex:none;width:56px;height:32px;border-radius:16px;background:#a9b5bf;position:relative;transition:background .15s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:transform .15s}.sw.on i{background:var(--ok)}.sw.on i::after{transform:translateX(24px)}
 .time{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;align-items:center;margin:4px 0 10px}.time button{min-height:66px;border-radius:16px;background:var(--soft);font-weight:800;font-size:19px}.time b{font-size:42px;text-align:center;font-variant-numeric:tabular-nums}
-.plain .lo polyline{stroke-width:5px}.plain #over .flow{stroke-width:4px}.plain #view{background:#eef3f7}.plain .lb span{font-size:15px}
+.plain .lo polyline{stroke-width:5px}.plain .ly polyline{stroke-width:9.5px}.plain #over .flow{stroke-width:4px}.plain #view{background:#eef3f7}.plain .lb span{font-size:15px}
 .pos{border:2px solid var(--ink);border-radius:14px;padding:10px 14px;margin:0 0 10px}.pos b{display:block;font-size:20px}
 /* 橫向與全螢幕 */
 .land #top{right:auto;width:min(360px,52%)}.land #sheet{right:auto;width:min(360px,46%);border-radius:0 20px 0 0}.land #tools{flex-direction:row;right:12px}
@@ -228,7 +228,7 @@ function pick(i,move=true){const d=D[i];closeSearch();if(sel>=0)labels[sel].clas
 
 /* ---- 篩選 ---- */
 const FC=new Set();let LM='',PLAIN=!!(HOST&&store.get('plain'));
-function filt(){const f=FC.size>0,pn=PLAIN&&!f&&!LM;show(veil,(f||LM)&&!PLAIN);show(faint,f&&!LM);for(const k in LAY){show(LAY[k],FC.has(k)||pn);liftOpen.setAttribute('class','lo')}show(liftOpen,!!LM||pn);show(liftShut,LM=='all');if(f||LM){show(route,false);endNav()}tidy();pills()}
+function filt(){const f=FC.size>0,pn=PLAIN&&!f&&!LM;show(veil,(f||LM)&&!PLAIN);show(faint,f&&!LM);for(const k in LAY){show(LAY[k],FC.has(k)||pn);liftOpen.setAttribute('class','lo');LAY[k].setAttribute('class','ly')}show(liftOpen,!!LM||pn);show(liftShut,LM=='all');if(f||LM){show(route,false);endNav()}tidy();pills()}
 function basemap(v){if(v!==undefined)store.set('photo',v);const on=!!(PHOTO&&store.get('photo'));if(on)$('photo').setAttribute('href',PHOTO);show($('photo'),on&&!PLAIN);show($('base'),!on&&!PLAIN);cls.toggle('plain',PLAIN)}
 function clearFilt(){FC.clear();LM='';filt()}
 const toggle=(t,c,on,fn)=>{const b=h('button',{onclick:fn,className:on?'on':'',ariaPressed:String(on)},c?h('i'):null,t);b.style.setProperty('--c',c||'#14202b');return b};
@@ -370,7 +370,9 @@ function walk(gi,i,f,c,q){const d2=(a,b)=>geoM(a[0],a[1],b),pt=(G,i,f)=>{const A
  let G=GEO[gi].g,cur=pt(G,i,f),sum=0;if(GEO[gi].l)return d2(cur,q);
  for(let n=0;n<6;n++){const k=klo(q[0]),r=segNear([0,0],G.map(z=>[(z[1]-q[1])*k,(z[0]-q[0])*KLA]));if(r[0]<130&&(r[1]>i||r[1]==i&&(n||r[3]>=f))){if(r[1]==i)return sum+d2(cur,pt(G,r[1],r[3]));sum+=d2(cur,G[i+1]);for(let j=i+1;j<r[1];j++)sum+=d2(G[j],G[j+1]);return sum+d2(G[r[1]],pt(G,r[1],r[3]))}
   sum+=d2(cur,G[i+1]);for(let j=i+1;j<G.length-1;j++)sum+=d2(G[j],G[j+1]);const e=G[G.length-1],nx=GEO.findIndex((g,j)=>j!=gi&&g.c==c&&!g.l&&d2(e,g.g[0])<40);if(nx<0)return null;gi=nx;G=GEO[nx].g;i=0;cur=G[0]}return null}
-const legM=e=>{if(e.lift){const g=GEO.find(g=>g.c==e.c&&g.l);return g?along(e.c,g.g[e.down?0:1]):null}return along(e.c,NG[e.b])};
+const legM=e=>{if(e.lift){const g=GEO.find(g=>g.c==e.c&&g.l);return g?along(e.c,g.g[e.down?0:1]):null}const m=along(e.c,NG[e.b]);if(m!=null||!LF||!live()||!NG[e.b])return m;
+ // 剛到岔口時還對在上一條雪道：從旁邊最近的點開始算
+ const k=klo(LF.la),q=GEO.map((g,gi)=>g.c==e.c&&!g.l?[segNear([0,0],g.g.map(z=>[(z[1]-LF.lo)*k,(z[0]-LF.la)*KLA])),gi]:null).filter(z=>z&&z[0][0]<100).sort((a,b)=>a[0][0]-b[0][0])[0];return q?walk(q[1],q[0][1],q[0][3],e.c,NG[e.b]):null};
 // 一整步有多長（公尺）；沒有真實座標的雪道用圖上長度估
 function edgeM(e){if(e.lift){const g=GEO&&GEO.find(g=>g.c==e.c&&g.l);return g?geoM(g.g[0][0],g.g[0][1],g.g[1]):e.L*4}
  if(e.keep){const m=live()?legM(e):null;if(m!=null)return m;return len(e.P)*4}const a=NG[e.a],b=NG[e.b];if(a&&b){const k=klo(a[0]),R_=GEO.map((g,gi)=>g.c==e.c&&!g.l?[segNear([0,0],g.g.map(z=>[(z[1]-a[1])*k,(z[0]-a[0])*KLA])),gi]:null).filter(Boolean).sort((p,q)=>p[0][0]-q[0][0]);for(const[r,gi]of R_){if(r[0]>130)break;const m=walk(gi,r[1],r[3],e.c,b);if(m!=null&&m>30)return m}}return len(e.P)*4}
@@ -392,7 +394,7 @@ function meetCard(){unsel();if(!(NAV&&NAV.i>=0))endNav();mode='meet';full();let 
 // 岔路口往哪邊：用真實座標比較進來和出去的方向
 const bearing=(a,b)=>Math.atan2((b[1]-a[1])*klo(a[0]),(b[0]-a[0])*KLA)/RAD;
 function ahead(P,m){let s=0;for(let i=1;i<P.length;i++){const d=geoM(P[i-1][0],P[i-1][1],P[i]);if(s+d>=m){const f=(m-s)/d;return[P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f]}s+=d}return P[P.length-1]}
-function forkSay(a,b){if(!GEO||!a||!b||a.lift||b.lift||a.bus||b.bus)return'';const q=NG[a.b];if(!q)return'';const nr=(p)=>geoM(q[0],q[1],p)<25,I=GEO.find(g=>g.c==a.c&&!g.l&&nr(g.g[g.g.length-1])),O=GEO.filter(g=>!g.l&&nr(g.g[0])),o=O.find(g=>g.c==b.c);if(!I||!o)return'';
+function forkSay(a,b){if(!GEO||!a||!b||a.lift||b.lift||a.bus||b.bus)return'';const q=NG[a.b];if(!q)return'';const nr=(p)=>geoM(q[0],q[1],p)<25,I=GEO.find(g=>g.c==a.c&&!g.l&&nr(g.g[g.g.length-1])),O=GEO.filter(g=>!g.l&&geoM(q[0],q[1],g.g[0])<90),o=O.find(g=>g.c==b.c);if(!I||!o)return'';
  const r=[...I.g].reverse(),inn=bearing(ahead(r,50),r[0]),sd=g=>{const d=wrap(bearing(g.g[0],ahead(g.g,70))-inn);return Math.abs(d)<30?0:d<0?-1:1},m=sd(o),e=O.find(g=>g!=o&&sd(g)!=m);return m<0?'岔口往左':m>0?'岔口往右':e?'岔口直走，不要往'+(sd(e)<0?'左':'右')+'進 '+nm(e.c):'岔口直走'}
 // 定位卡片的第二行：往下會到哪裡
 function accT(){if(ME&&ME.acc!=null&&ME.m&&ME.m.d>70&&live())return'離最近的雪道約 '+mTxt(ME.m.d)+'。找不到路就按「求救」';if(ME&&ME.acc>25)return'誤差約 '+Math.round(ME.acc/10)*10+' 公尺，會慢慢變準';const w=fresh();if(!w)return'要去哪裡？';
@@ -584,7 +586,7 @@ $('q').onfocus=openSearch;$('q').onblur=()=>setTimeout(layout,250);$('q').oninpu
 $('q').onkeydown=e=>{if(e.key=='Enter'&&$('q').value){const r=$('res').querySelector('.row');if(r)r.click()}if(e.key=='Escape')closeSearch()};
 
 /* ---- 時鐘 ---- */
-const VER=8;
+const VER=9;
 $('clock').onclick=()=>{if(HOST)meetCard()};
 function clock(){const p=phase();if(HOST){const i=meetInfo(),off=navigator.onLine===false?'　離線':'';$('clock').replaceChildren(h('span',{className:'m'},jst().hm+'　'+(i?i.t:'設幾點要到 Escal')),h('small',{},(i&&i.s?i.s:'官網 '+UPD+' 查　版本 '+VER)+off));$('clock').className=i?i.c:p.warn?'warn':'';meetAlert();if(mode=='today')today('',true);if(NAV&&NAV.i>=0&&mode=='nav'&&!NAV.off){$('ttl').textContent=navTtl();$('sub').textContent=navSub();hud()}return}
  $('clock').replaceChildren(h('b',{},jst().hm),'　官網 '+UPD+' 查'+(HOST?'　版本 '+VER:'')+(HOST&&navigator.onLine===false?'（離線）':''));$('clock').className=p.warn?'warn':'';if(mode=='today')today('',true)}
@@ -594,7 +596,7 @@ setInterval(clock,HOST?15000:30000);
 let FULL=false,WASFS=false,KEY='';
 function layout(){if(document.activeElement==$('q')&&!FULL)return;const w=innerWidth,hh=innerHeight,land=w>hh&&hh<520;ROT=FULL&&hh>w;cls.toggle('full',FULL);cls.toggle('land',land||FULL);
  app.style.cssText=ROT?`width:${hh}px;height:${w}px;transform:translateX(${w}px) rotate(90deg)`:'';
- const key=[w,FULL,ROT,land].join();const ox=W,oy=H;size();if(key!=KEY){KEY=key;measure();snap(FULL?'half':state);if(FULL)all(0);else if(NAV)navFit(0);else routeView(0)}
+ const key=[w,FULL,ROT,land].join();const ox=W,oy=H;size();if(key!=KEY){KEY=key;measure();snap(FULL?'half':state);if(NAV&&NAV.i>=0&&live())focus(ME.x,ME.y,true);else if(FULL)all(0);else if(NAV)navFit(0);else routeView(0)}
  else{x+=(W-ox)/2;y+=(H-oy)/2;measure();snap(state);draw()}}
 $('bFull').onclick=async()=>{FULL=!FULL;if(FULL){cls.remove('card');closeSearch()}layout();
  try{if(FULL){await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}else{screen.orientation.unlock();if(document.fullscreenElement)await document.exitFullscreen()}}catch(e){}layout()};
